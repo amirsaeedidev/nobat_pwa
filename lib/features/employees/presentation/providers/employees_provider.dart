@@ -159,6 +159,18 @@ class EmployeesProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> setBusinessMembership(String employeeId, String? userId) async {
+    _busy = true;
+    notifyListeners();
+    try {
+      await _repository.setBusinessMembership(employeeId, userId);
+      await load();
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> reactivate(String id) async {
     final employee = await _repository.findById(id);
     if (employee == null) {
