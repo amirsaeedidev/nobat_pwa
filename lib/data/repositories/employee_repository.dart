@@ -18,6 +18,7 @@ abstract class EmployeeRepository {
   Future<List<Service>> fetchAvailableServices();
   Future<List<EmployeeServiceConfig>> fetchEmployeeServiceConfigs(String employeeId);
   Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config);
+  Future<void> setBusinessMembership(String employeeId, String? userId);
 }
 
 class MockEmployeeRepository implements EmployeeRepository {
@@ -68,6 +69,16 @@ class MockEmployeeRepository implements EmployeeRepository {
   @override
   Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config) async =>
       _db.saveEmployeeServiceConfig(config);
+
+  @override
+  Future<void> setBusinessMembership(String employeeId, String? userId) async {
+    final employee = _db.employeeById(employeeId);
+    if (employee == null) throw StateError('پرسنل یافت نشد.');
+    _db.updateEmployee(employee.copyWith(
+      authUserId: userId,
+      clearAuthUserId: userId == null,
+    ));
+  }
 
   @override
   Future<void> delete(String id) async {
