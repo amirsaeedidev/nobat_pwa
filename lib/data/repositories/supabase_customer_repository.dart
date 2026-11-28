@@ -74,13 +74,16 @@ class SupabaseCustomerRepository implements CustomerRepository {
     return result.toString();
   }
 
-  String _escapeFilter(String value) => value
-      .replaceAll(r'\', r'\\')
-      .replaceAll('%', r'\%')
-      .replaceAll('_', r'\_')
-      .replaceAll(',', r'\,')
-      .replaceAll('(', r'\(')
-      .replaceAll(')', r'\)');
+  String _escapeFilter(String value) {
+    final slash = String.fromCharCode(92);
+    return value
+        .replaceAll(slash, '$slash$slash')
+        .replaceAll('%', '$slash%')
+        .replaceAll('_', '$slash_')
+        .replaceAll(',', '$slash,')
+        .replaceAll('(', '$slash(')
+        .replaceAll(')', '$slash)');
+  }
 
   dynamic _applySearch(dynamic query, String value) {
     final term = _escapeFilter(value.trim());
