@@ -82,12 +82,23 @@ class CustomersProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _loadNotice = null;
-      final result = await _repository.fetchCustomers(
+      var result = await _repository.fetchCustomers(
         query: _query,
         page: _pageNumber,
         pageSize: _pageSize,
       );
       if (generation != _loadGeneration) return;
+      if (result.items.isEmpty &&
+          _pageNumber > 1 &&
+          result.totalPages < _pageNumber) {
+        _pageNumber = result.totalPages == 0 ? 1 : result.totalPages;
+        result = await _repository.fetchCustomers(
+          query: _query,
+          page: _pageNumber,
+          pageSize: _pageSize,
+        );
+        if (generation != _loadGeneration) return;
+      }
       _page = result;
     } catch (error) {
       if (generation != _loadGeneration) return;
