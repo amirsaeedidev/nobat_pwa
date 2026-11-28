@@ -15,6 +15,7 @@ import 'data/repositories/customer_repository.dart';
 import 'data/repositories/supabase_customer_repository.dart';
 import 'data/repositories/dashboard_repository.dart';
 import 'data/repositories/employee_repository.dart';
+import 'data/repositories/supabase_employee_repository.dart';
 import 'data/repositories/service_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/business_settings_repository.dart';
@@ -95,7 +96,12 @@ Future<void> main() async {
           SupabaseCustomerTenantScope(SupabaseService.client!),
         );
   final serviceRepository = MockServiceRepository(database);
-  final employeeRepository = MockEmployeeRepository(database);
+  final EmployeeRepository employeeRepository = SupabaseService.client == null
+      ? UnavailableEmployeeRepository()
+      : SupabaseEmployeeRepository(
+          SupabaseService.client!,
+          SupabaseEmployeeTenantScope(SupabaseService.client!),
+        );
   final smsRepository = MockSmsRepository(database);
   final settingsRepository = MockSettingsRepository(database);
   final BusinessSettingsRepository businessSettingsRepository = SupabaseService.client == null
@@ -136,7 +142,7 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(create: (_) => CustomersProvider(customerRepository, database)),
         ChangeNotifierProvider(create: (_) => ServicesProvider(serviceRepository, database)),
-        ChangeNotifierProvider(create: (_) => EmployeesProvider(employeeRepository, database)),
+        ChangeNotifierProvider(create: (_) => EmployeesProvider(employeeRepository)),
         ChangeNotifierProvider(create: (_) => SmsProvider(smsRepository, database)),
         ChangeNotifierProvider(create: (_) => ReportsProvider(dashboardRepository, database)),
         ChangeNotifierProvider(create: (_) => ActivityProvider(activityRepository, database)),

@@ -1,5 +1,7 @@
 import '../mock/app_database.dart';
 import '../models/employee.dart';
+import '../models/employee_service_config.dart';
+import '../models/service.dart';
 import 'operations_repository.dart';
 
 abstract class EmployeeRepository {
@@ -12,6 +14,11 @@ abstract class EmployeeRepository {
   Future<void> update(Employee employee);
 
   Future<void> delete(String id);
+
+  Future<List<Service>> fetchAvailableServices();
+  Future<List<EmployeeServiceConfig>> fetchEmployeeServiceConfigs(String employeeId);
+  Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config);
+  Future<void> setBusinessMembership(String employeeId, String? userId);
 }
 
 class MockEmployeeRepository implements EmployeeRepository {
@@ -49,6 +56,28 @@ class MockEmployeeRepository implements EmployeeRepository {
   Future<void> update(Employee employee) async {
     await _db.delay(180);
     _db.updateEmployee(employee);
+  }
+
+  @override
+  Future<List<Service>> fetchAvailableServices() async =>
+      _db.services.where((service) => service.isActive).toList();
+
+  @override
+  Future<List<EmployeeServiceConfig>> fetchEmployeeServiceConfigs(String employeeId) async =>
+      _db.employeeServiceConfigsFor(employeeId);
+
+  @override
+  Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config) async =>
+      _db.saveEmployeeServiceConfig(config);
+
+  @override
+  Future<void> setBusinessMembership(String employeeId, String? userId) async {
+    final employee = _db.employeeById(employeeId);
+    if (employee == null) throw StateError('پرسنل یافت نشد.');
+    _db.updateEmployee(employee.copyWith(
+      authUserId: userId,
+      clearAuthUserId: userId == null,
+    ));
   }
 
   @override

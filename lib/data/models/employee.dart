@@ -77,6 +77,8 @@ class Employee {
     this.emergencyContactPhone = '',
     this.scheduleEnabled = true,
     this.bufferMinutes = 0,
+    this.businessId,
+    this.authUserId,
   });
 
   final String id;
@@ -103,6 +105,10 @@ class Employee {
   final String emergencyContactPhone;
   final bool scheduleEnabled;
   final int bufferMinutes;
+  /// شناسه مجموعه مالک رکورد در Supabase.
+  final String? businessId;
+  /// Optional authenticated account linked through business_memberships.
+  final String? authUserId;
 
   EmployeeStatus get employmentStatus => status ?? (isActive ? EmployeeStatus.active : EmployeeStatus.inactive);
   bool get isAvailableForBooking => isActive && employmentStatus == EmployeeStatus.active;
@@ -135,6 +141,9 @@ class Employee {
     String? emergencyContactPhone,
     bool? scheduleEnabled,
     int? bufferMinutes,
+    String? businessId,
+    String? authUserId,
+    bool clearAuthUserId = false,
   }) {
     final nextStatus = status ?? (isActive == null ? this.status : (isActive ? EmployeeStatus.active : EmployeeStatus.inactive));
     final nextActive = isActive ?? (status == null ? this.isActive : status == EmployeeStatus.active);
@@ -162,6 +171,8 @@ class Employee {
       emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
       scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
       bufferMinutes: bufferMinutes ?? this.bufferMinutes,
+      businessId: businessId ?? this.businessId,
+      authUserId: clearAuthUserId ? null : authUserId ?? this.authUserId,
     );
   }
 
@@ -189,6 +200,8 @@ class Employee {
     'emergency_contact_phone': emergencyContactPhone,
     'schedule_enabled': scheduleEnabled,
     'buffer_minutes': bufferMinutes,
+    'business_id': businessId,
+    'auth_user_id': authUserId,
   };
 
   factory Employee.fromJson(Map<String, dynamic> json) {
@@ -220,6 +233,8 @@ class Employee {
       emergencyContactPhone: json['emergency_contact_phone'] as String? ?? '',
       scheduleEnabled: json['schedule_enabled'] as bool? ?? true,
       bufferMinutes: (json['buffer_minutes'] as num?)?.toInt() ?? 0,
+      businessId: json['business_id'] as String?,
+      authUserId: json['auth_user_id'] as String?,
     );
   }
 }

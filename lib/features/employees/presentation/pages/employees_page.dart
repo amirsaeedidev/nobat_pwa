@@ -12,11 +12,8 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../core/widgets/sensitive_operation_dialog.dart';
-import '../../../../data/mock/app_database.dart';
-import '../../../../data/repositories/operations_repository.dart';
 import '../../../../data/models/employee.dart';
 import '../../../../data/models/enums.dart';
-import '../../../services/presentation/providers/services_provider.dart';
 import '../providers/employees_provider.dart';
 
 class EmployeesPage extends StatefulWidget {
@@ -40,7 +37,6 @@ class _EmployeesPageState extends State<EmployeesPage> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<EmployeesProvider>();
-    final services = context.watch<ServicesProvider>();
     final pal = context.pal;
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
     final specialties = provider.items.expand((employee) => employee.specialties).toSet().toList()..sort();
@@ -55,9 +51,6 @@ class _EmployeesPageState extends State<EmployeesPage> {
     switch (_sort) {
       case 'start':
         filtered.sort((a, b) => (b.startedAt ?? DateTime(1900)).compareTo(a.startedAt ?? DateTime(1900)));
-        break;
-      case 'performance':
-        filtered.sort((a, b) => b.bookedCount.compareTo(a.bookedCount));
         break;
       default:
         filtered.sort((a, b) => a.fullName.compareTo(b.fullName));
@@ -77,7 +70,12 @@ class _EmployeesPageState extends State<EmployeesPage> {
       ],
       child: provider.loading
           ? const LoadingState(kind: SkeletonKind.personnel)
-          : Column(
+          : provider.error != null
+              ? ErrorStateView(
+                  description: provider.error!,
+                  onRetry: provider.load,
+                )
+              : Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GridView.count(
@@ -145,7 +143,6 @@ class _EmployeesPageState extends State<EmployeesPage> {
                       items: const [
                         DropdownMenuItem(value: 'name', child: Text('نام')),
                         DropdownMenuItem(value: 'start', child: Text('تاریخ همکاری')),
-                        DropdownMenuItem(value: 'performance', child: Text('تعداد نوبت')),
                       ],
                       onChanged: (value) => setState(() => _sort = value ?? 'name'),
                     )),
@@ -173,40 +170,44 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     width: isDesktop ? 420 : double.infinity,
                     child: EmployeeCard(
                       employee: employee,
-                      serviceTitles: services.items.where((service) => employee.serviceIds.contains(service.id)).map((service) => service.title).toList(),
                       onTap: () => context.push('/employees/${employee.id}'),
                       onEdit: () => context.push('/employees/${employee.id}/edit'),
+                      onReactivate: employee.employmentStatus == EmployeeStatus.active
+                          ? null
+                          : () async {
+                              try {
+                                await provider.reactivate(employee.id);
+                                if (context.mounted) {
+                                  AppToast.show(context, 'وضعیت پرسنل در Supabase فعال شد.');
+                                }
+                              } catch (error) {
+                                if (context.mounted) {
+                                  AppToast.show(context, error.toString(), success: false);
+                                }
+                              }
+                            },
                       onDelete: () async {
                         final confirmed = await showSensitiveOperationDialog(
                           context,
-                          title: 'حذف یا بایگانی پرسنل',
-                          description: 'در صورت وجود سوابق عملیاتی، مالی یا حساب کاربری، پروفایل بایگانی می‌شود تا تمام ارتباط‌ها حفظ شوند. در غیر این صورت حذف قابل بازگردانی انجام می‌شود.',
+                          title: 'غیرفعال‌سازی پرسنل',
+                          description: 'پرسنل غیرفعال می‌شود؛ اطلاعات، عضویت مجموعه، خدمات اختصاص‌یافته و سوابق مرتبط حذف نخواهند شد.',
                           recordDetails: {
                             'نام پرسنل': employee.fullName,
                             'شماره تماس': employee.phone,
                             'خدمات': employee.serviceIds.length.toString(),
-                            'وضعیت': employee.status?.label ?? (employee.isActive ? 'فعال' : 'غیرفعال'),
+                            'وضعیت': employee.employmentStatus.label,
                           },
-                          isReversible: true,
+                          isReversible: false,
                           confirmLabel: 'ادامه عملیات',
                         );
                         if (confirmed && context.mounted) {
                           try {
                             await provider.remove(employee.id);
                             if (context.mounted) {
-                              final operations = OperationsRepository(context.read<AppDatabase>());
-                              final undoLog = operations.latestUndoableLogFor(employee.id);
-                              if (undoLog != null) {
-                                showUndoableOperationSnackBarForLog(
-                                  context,
-                                  message: 'عملیات پرسنل انجام شد.',
-                                  activityLogId: undoLog.id,
-                                  undo: operations.undo,
-                                  onUndoSuccess: provider.load,
-                                );
-                              } else {
-                                AppToast.show(context, 'عملیات پرسنل انجام شد؛ بازگردانی به‌دلیل سوابق وابسته ممکن نیست.');
-                              }
+                              AppToast.show(
+                                context,
+                                'پرسنل در Supabase غیرفعال شد؛ سوابق و ارتباط‌های او حفظ شدند.',
+                              );
                             }
                           } catch (error) {
                             if (context.mounted) AppToast.show(context, '$error', success: false);
@@ -225,7 +226,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 Icon(Icons.security_rounded, size: 15, color: pal.primaryBright),
                 const SizedBox(width: 8),
                 Expanded(child: Text(
-                  'سوابق نوبت پرسنل حفظ می‌شود؛ در صورت وجود سابقه، حذف به‌صورت بایگانی انجام خواهد شد.',
+                  'اطلاعات و ارتباط‌های پرسنل در مجموعه حفظ می‌شوند؛ غیرفعال‌سازی به معنی حذف سوابق نیست.',
                   style: TextStyle(fontSize: 10.5, color: pal.textMuted, height: 1.7),
                 )),
               ],
@@ -271,12 +272,12 @@ class _FilterChip extends StatelessWidget {
 }
 
 class EmployeeCard extends StatelessWidget {
-  const EmployeeCard({super.key, required this.employee, required this.serviceTitles, this.onTap, this.onEdit, this.onDelete});
+  const EmployeeCard({super.key, required this.employee, this.onTap, this.onEdit, this.onDelete, this.onReactivate});
   final Employee employee;
-  final List<String> serviceTitles;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onReactivate;
 
   @override
   Widget build(BuildContext context) {
@@ -360,17 +361,12 @@ class EmployeeCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Wrap(spacing: 10, runSpacing: 6, children: [
-          _Meta(icon: Icons.star_rounded, text: FaNum.convert(employee.rating.toStringAsFixed(1))),
-          _Meta(icon: Icons.event_available_rounded, text: '${FaNum.ofInt(employee.bookedCount)} نوبت'),
           _Meta(icon: Icons.call_outlined, text: Fmt.phone(employee.phone)),
+          _Meta(icon: Icons.design_services_outlined, text: '${FaNum.ofInt(employee.serviceIds.length)} خدمت اختصاص‌یافته'),
         ]),
         if (employee.specialties.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 4, children: [for (final skill in employee.specialties.take(3)) StatusBadge(label: skill, color: pal.primaryBright, dense: true)]),
-        ],
-        if (serviceTitles.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(spacing: 6, runSpacing: 4, children: [for (final title in serviceTitles.take(4)) StatusBadge(label: title, color: pal.success, dense: true)]),
         ],
         const SizedBox(height: 10),
         Wrap(spacing: 6, children: [for (final day in workDays) Container(
@@ -388,7 +384,9 @@ class EmployeeCard extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             SoftButton(label: 'ویرایش', icon: Icons.edit_rounded, dense: true, onTap: onEdit),
-            SoftButton(label: 'حذف / بایگانی', icon: Icons.archive_outlined, dense: true, color: pal.danger, onTap: onDelete),
+            if (onReactivate != null)
+              SoftButton(label: 'فعال‌سازی مجدد', icon: Icons.check_circle_outline, dense: true, onTap: onReactivate),
+            SoftButton(label: 'غیرفعال‌سازی', icon: Icons.pause_circle_outline, dense: true, color: pal.danger, onTap: onDelete),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text('مشاهده پروفایل', style: TextStyle(fontSize: 10, color: pal.primaryBright, fontWeight: FontWeight.w600)),
               Icon(Icons.chevron_left_rounded, size: 14, color: pal.primaryBright),
