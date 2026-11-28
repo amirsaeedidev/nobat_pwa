@@ -174,9 +174,14 @@ class _EmployeeServicesPanelState extends State<EmployeeServicesPanel> {
               ? service.id == current.serviceId
               : !assignedIds.contains(service.id));
     }).toList();
-    Service? selected = current == null
-        ? (available.isEmpty ? null : available.first)
-        : available.where((service) => service.id == current.serviceId).firstOrNull;
+    Service? selected;
+    if (current == null) {
+      selected = available.isEmpty ? null : available.first;
+    } else {
+      for (final service in available) {
+        if (service.id == current.serviceId) selected = service;
+      }
+    }
 
     if (selected == null) {
       AppToast.show(
