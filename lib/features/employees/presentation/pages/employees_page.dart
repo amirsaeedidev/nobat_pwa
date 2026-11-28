@@ -54,9 +54,6 @@ class _EmployeesPageState extends State<EmployeesPage> {
       case 'start':
         filtered.sort((a, b) => (b.startedAt ?? DateTime(1900)).compareTo(a.startedAt ?? DateTime(1900)));
         break;
-      case 'performance':
-        filtered.sort((a, b) => b.bookedCount.compareTo(a.bookedCount));
-        break;
       default:
         filtered.sort((a, b) => a.fullName.compareTo(b.fullName));
     }
@@ -75,7 +72,12 @@ class _EmployeesPageState extends State<EmployeesPage> {
       ],
       child: provider.loading
           ? const LoadingState(kind: SkeletonKind.personnel)
-          : Column(
+          : provider.error != null
+              ? ErrorStateView(
+                  description: provider.error!,
+                  onRetry: provider.load,
+                )
+              : Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GridView.count(
@@ -143,7 +145,6 @@ class _EmployeesPageState extends State<EmployeesPage> {
                       items: const [
                         DropdownMenuItem(value: 'name', child: Text('نام')),
                         DropdownMenuItem(value: 'start', child: Text('تاریخ همکاری')),
-                        DropdownMenuItem(value: 'performance', child: Text('تعداد نوبت')),
                       ],
                       onChanged: (value) => setState(() => _sort = value ?? 'name'),
                     )),
