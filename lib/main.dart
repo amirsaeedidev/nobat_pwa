@@ -15,6 +15,7 @@ import 'data/repositories/customer_repository.dart';
 import 'data/repositories/supabase_customer_repository.dart';
 import 'data/repositories/dashboard_repository.dart';
 import 'data/repositories/employee_repository.dart';
+import 'data/repositories/supabase_employee_repository.dart';
 import 'data/repositories/service_repository.dart';
 import 'data/repositories/settings_repository.dart';
 import 'data/repositories/business_settings_repository.dart';
@@ -95,7 +96,12 @@ Future<void> main() async {
           SupabaseCustomerTenantScope(SupabaseService.client!),
         );
   final serviceRepository = MockServiceRepository(database);
-  final employeeRepository = MockEmployeeRepository(database);
+  final EmployeeRepository employeeRepository = SupabaseService.client == null
+      ? UnavailableEmployeeRepository()
+      : SupabaseEmployeeRepository(
+          SupabaseService.client!,
+          SupabaseEmployeeTenantScope(SupabaseService.client!),
+        );
   final smsRepository = MockSmsRepository(database);
   final settingsRepository = MockSettingsRepository(database);
   final BusinessSettingsRepository businessSettingsRepository = SupabaseService.client == null
