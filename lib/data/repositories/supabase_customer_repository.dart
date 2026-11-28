@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/models/page_result.dart';
 import '../models/appointment.dart';
 import '../models/customer.dart';
+import '../models/enums.dart';
 import 'customer_repository.dart';
 
 /// Resolves exactly one active business for the authenticated user.
@@ -196,7 +197,6 @@ class SupabaseCustomerRepository implements CustomerRepository {
     var request = client
         .from('customers')
         .select()
-        .count(CountOption.exact)
         .eq('business_id', businessId)
         .eq('is_active', true);
     request = _applySearch(request, query) as dynamic;
@@ -204,7 +204,8 @@ class SupabaseCustomerRepository implements CustomerRepository {
     final response = await request
         .order('created_at', ascending: false)
         .order('id', ascending: false)
-        .range(offset, offset + safePageSize - 1);
+        .range(offset, offset + safePageSize - 1)
+        .count(CountOption.exact);
 
     final rows = response.data;
     final total = response.count ?? rows.length;
