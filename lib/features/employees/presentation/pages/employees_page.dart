@@ -12,8 +12,6 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../core/widgets/sensitive_operation_dialog.dart';
-import '../../../../data/mock/app_database.dart';
-import '../../../../data/repositories/operations_repository.dart';
 import '../../../../data/models/employee.dart';
 import '../../../../data/models/enums.dart';
 import '../../../services/presentation/providers/services_provider.dart';
@@ -187,26 +185,17 @@ class _EmployeesPageState extends State<EmployeesPage> {
                             'خدمات': employee.serviceIds.length.toString(),
                             'وضعیت': employee.status?.label ?? (employee.isActive ? 'فعال' : 'غیرفعال'),
                           },
-                          isReversible: true,
+                          isReversible: false,
                           confirmLabel: 'ادامه عملیات',
                         );
                         if (confirmed && context.mounted) {
                           try {
                             await provider.remove(employee.id);
                             if (context.mounted) {
-                              final operations = OperationsRepository(context.read<AppDatabase>());
-                              final undoLog = operations.latestUndoableLogFor(employee.id);
-                              if (undoLog != null) {
-                                showUndoableOperationSnackBarForLog(
-                                  context,
-                                  message: 'عملیات پرسنل انجام شد.',
-                                  activityLogId: undoLog.id,
-                                  undo: operations.undo,
-                                  onUndoSuccess: provider.load,
-                                );
-                              } else {
-                                AppToast.show(context, 'عملیات پرسنل انجام شد؛ بازگردانی به‌دلیل سوابق وابسته ممکن نیست.');
-                              }
+                              AppToast.show(
+                                context,
+                                'پرسنل از طریق Supabase غیرفعال شد؛ سوابق و ارتباط‌های او حفظ شدند.',
+                              );
                             }
                           } catch (error) {
                             if (context.mounted) AppToast.show(context, '$error', success: false);
