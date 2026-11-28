@@ -30,6 +30,9 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   List<String> _tags = [];
   bool _saving = false;
   bool _prefilled = false;
+  bool _loadingCustomer = false;
+  String? _loadError;
+  Customer? _existingCustomer;
 
   static const _tagOptions = ['وفادار', 'جدید', 'حساسیت پوستی', 'پیگیری', 'معرفی دوستان', 'بدون مراجعه'];
 
@@ -39,13 +42,40 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     if (_prefilled) return;
     _prefilled = true;
     if (widget.customerId != null) {
-      final customer = context.read<CustomersProvider>().findById(widget.customerId!);
-      if (customer != null) {
+      _loadCustomer();
+    }
+  }
+
+  Future<void> _loadCustomer() async {
+    setState(() {
+      _loadingCustomer = true;
+      _loadError = null;
+    });
+    try {
+      final customer =
+          await context.read<CustomersProvider>().byId(widget.customerId!);
+      if (!mounted) return;
+      if (customer == null) {
+        setState(() {
+          _loadError = 'مشتری یافت نشد یا دسترسی به آن مجاز نیست.';
+          _loadingCustomer = false;
+        });
+        return;
+      }
+      setState(() {
+        _existingCustomer = customer;
         _nameController.text = customer.fullName;
         _phoneController.text = customer.phone;
         _noteController.text = customer.notes;
         _tags = [...customer.tags];
-      }
+        _loadingCustomer = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = error.toString();
+        _loadingCustomer = false;
+      });
     }
   }
 
@@ -58,33 +88,54 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _loadingCustomer) return;
     setState(() => _saving = true);
     final provider = context.read<CustomersProvider>();
-    final existing = widget.customerId == null ? null : provider.findById(widget.customerId!);
-    final customer = (existing ?? Customer(
-      id: 'cus-${DateTime.now().millisecondsSinceEpoch}',
-      fullName: '',
-      phone: '',
-    )).copyWith(
-      fullName: _nameController.text.trim(),
-      phone: _phoneController.text.trim(),
-      notes: _noteController.text.trim(),
-      tags: _tags,
-      createdAt: existing?.createdAt ?? DateTime.now(),
-    );
-    if (existing != null) {
-      await provider.update(customer);
-    } else {
-      await provider.create(customer);
-    }
-    if (!mounted) return;
-    setState(() => _saving = false);
-    AppToast.show(context, existing != null ? 'اطلاعات مشتری به‌روزرسانی شد' : 'مشتری جدید ثبت شد');
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/customers');
+    try {
+      final existing = _existingCustomer ??
+          (widget.customerId == null
+              ? null
+              : await provider.byId(widget.customerId!));
+      if (widget.customerId != null && existing == null) {
+        throw StateError('مشتری برای ویرایش پیدا نشد.');
+      }
+
+      final customer = (existing ??
+              Customer(
+                id: 'new-${DateTime.now().microsecondsSinceEpoch}',
+                fullName: '',
+                phone: '',
+              ))
+          .copyWith(
+        fullName: _nameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        notes: _noteController.text.trim(),
+        tags: _tags,
+        createdAt: existing?.createdAt ?? DateTime.now(),
+      );
+
+      if (existing != null) {
+        await provider.update(customer);
+      } else {
+        await provider.createAndReturn(customer);
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppToast.show(
+        context,
+        existing != null
+            ? 'اطلاعات مشتری به‌روزرسانی شد'
+            : 'مشتری جدید در پایگاه داده ثبت شد',
+      );
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/customers');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppToast.show(context, error.toString(), success: false);
     }
   }
 
@@ -101,6 +152,17 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_loadingCustomer) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: 12),
+            ],
+            if (_loadError != null) ...[
+              ErrorStateView(
+                description: _loadError!,
+                onRetry: _loadCustomer,
+              ),
+              const SizedBox(height: 12),
+            ],
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -165,7 +227,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     label: 'ذخیره',
                     icon: Icons.check_rounded,
                     loading: _saving,
-                    onPressed: _save,
+                    onPressed: _loadingCustomer || _loadError != null ? null : _save,
                   ),
                 ),
                 const SizedBox(width: 10),

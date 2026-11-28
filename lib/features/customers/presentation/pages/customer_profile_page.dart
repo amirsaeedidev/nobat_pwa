@@ -13,76 +13,118 @@ import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../core/widgets/sensitive_operation_dialog.dart';
-import '../../../../data/mock/app_database.dart';
+import '../../../../data/models/appointment.dart';
 import '../../../../data/models/customer.dart';
 import '../../../../data/models/enums.dart';
-import '../../../../data/repositories/operations_repository.dart';
-import '../../../appointments/presentation/providers/appointments_provider.dart';
 import '../../../appointments/presentation/widgets/appointment_tile.dart';
 import '../providers/customers_provider.dart';
 
 /// پروفایل حرفه‌ای مشتری با تاریخچه، آمار و شاخص پایبندی.
-class CustomerProfilePage extends StatelessWidget {
+class CustomerProfilePage extends StatefulWidget {
   const CustomerProfilePage({super.key, required this.customerId});
 
   final String customerId;
 
   @override
-  Widget build(BuildContext context) {
-    final provider = context.watch<CustomersProvider>();
-    final appointmentsProvider = context.watch<AppointmentsProvider>();
-    final pal = context.pal;
-    final customer = provider.findById(customerId);
+  State<CustomerProfilePage> createState() => _CustomerProfilePageState();
+}
 
-    if (customer == null) {
-      return PageScaffold(
-        title: 'پروفایل مشتری',
-        showBackButton: true,
-        child: const EmptyState(title: 'مشتری یافت نشد', description: 'این مشتری حذف شده یا وجود ندارد.'),
-      );
+class _CustomerProfilePageState extends State<CustomerProfilePage> {
+  late Future<CustomerProfileData?> _profileFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileFuture =
+        context.read<CustomersProvider>().profileById(widget.customerId);
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomerProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.customerId != widget.customerId) {
+      _profileFuture =
+          context.read<CustomersProvider>().profileById(widget.customerId);
     }
+  }
 
-    final appointments = appointmentsProvider.allAppointments
-        .where((a) => a.customerId == customer.id)
-        .toList()
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<CustomerProfileData?>(
+      future: _profileFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return PageScaffold(
+            title: 'پروفایل مشتری',
+            showBackButton: true,
+            child: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return PageScaffold(
+            title: 'پروفایل مشتری',
+            showBackButton: true,
+            child: ErrorStateView(
+              description: snapshot.error.toString(),
+              onRetry: () => setState(() {
+                _profileFuture =
+                    context.read<CustomersProvider>().profileById(widget.customerId);
+              }),
+            ),
+          );
+        }
+        final data = snapshot.data;
+        if (data == null) {
+          return PageScaffold(
+            title: 'پروفایل مشتری',
+            showBackButton: true,
+            child: const EmptyState(
+              title: 'مشتری یافت نشد',
+              description: 'این مشتری وجود ندارد یا دسترسی به آن مجاز نیست.',
+            ),
+          );
+        }
+        return _buildProfile(context, data.customer, data.appointments);
+      },
+    );
+  }
+
+  Widget _buildProfile(
+    BuildContext context,
+    Customer customer,
+    List<Appointment> appointmentRows,
+  ) {
+    final pal = context.pal;
+    final appointments = List<Appointment>.from(appointmentRows)
       ..sort((a, b) => b.startAt.compareTo(a.startAt));
-    final completed = appointments.where((a) => a.status == AppointmentStatus.completed).toList();
+    final completed = appointments
+        .where((a) => a.status == AppointmentStatus.completed)
+        .toList();
     final services = completed.map((a) => a.serviceName).toSet().toList();
-    final upcoming = appointments.where((a) => a.status.isActive && a.startAt.isAfter(DateTime.now())).toList();
+    final upcoming = appointments
+        .where((a) => a.status.isActive && a.startAt.isAfter(DateTime.now()))
+        .toList();
 
     Future<void> deleteCustomer() async {
       final confirmed = await showSensitiveOperationDialog(
         context,
-        title: 'حذف یا بایگانی مشتری',
-        description: 'اگر مشتری سابقه نوبت یا دریافت مالی داشته باشد، پروفایل بایگانی می‌شود تا پیوند سوابق حفظ شود؛ در غیر این صورت حذف قابل بازگردانی انجام می‌شود.',
+        title: 'بایگانی مشتری',
+        description: 'اطلاعات مشتری از فهرست فعال خارج می‌شود و سوابق مرتبط با نوبت‌ها و امور مالی در پایگاه داده حفظ می‌شوند.',
         recordDetails: {
           'نام مشتری': customer.fullName,
           'شماره تماس': customer.phone,
           'تعداد سوابق نوبت': appointments.length.toString(),
           'مجموع خرید': '${FaNum.ofInt(customer.totalSpent.round())} تومان',
         },
-        isReversible: true,
+        isReversible: false,
         confirmLabel: 'ادامه عملیات',
       );
       if (!confirmed || !context.mounted) return;
-      final db = context.read<AppDatabase>();
       final customersProvider = context.read<CustomersProvider>();
       try {
         await customersProvider.delete(customer.id);
         if (context.mounted) {
-          final operations = OperationsRepository(db);
-          final undoLog = operations.latestUndoableLogFor(customer.id);
-          if (undoLog != null) {
-            showUndoableOperationSnackBarForLog(
-              context,
-              message: 'عملیات مشتری «${customer.fullName}» انجام شد.',
-              activityLogId: undoLog.id,
-              undo: operations.undo,
-              onUndoSuccess: customersProvider.load,
-            );
-          } else {
-            AppToast.show(context, 'عملیات مشتری انجام شد؛ بازگردانی به‌دلیل تغییرات وابسته ممکن نیست.');
-          }
+          AppToast.show(context, 'مشتری «${customer.fullName}» در Supabase بایگانی شد.');
           context.pop();
         }
       } catch (error) {
@@ -96,7 +138,7 @@ class CustomerProfilePage extends StatelessWidget {
       icon: Icons.person_rounded,
       showBackButton: true,
       actions: [
-        SoftButton(label: 'حذف / بایگانی', color: pal.danger, onTap: deleteCustomer),
+        SoftButton(label: 'بایگانی مشتری', color: pal.danger, onTap: deleteCustomer),
         SoftButton(label: 'ویرایش', icon: Icons.edit_rounded, onTap: () => context.push('/customers/${customer.id}/edit')),
         SolidButton(
           label: 'نوبت جدید',
@@ -106,7 +148,7 @@ class CustomerProfilePage extends StatelessWidget {
         ),
       ],
       mobileActions: [
-        TextButton(onPressed: deleteCustomer, child: const Text('حذف')),
+        TextButton(onPressed: deleteCustomer, child: const Text('بایگانی')),
         CircleIconButton(icon: Icons.edit_rounded, size: 38, onTap: () => context.push('/customers/${customer.id}/edit')),
       ],
       child: Column(
@@ -208,7 +250,6 @@ class CustomerProfilePage extends StatelessWidget {
                           child: CompactAppointmentRow(
                             appointment: appointment,
                             showDate: true,
-                            onTap: () => context.push('/appointments/${appointment.id}'),
                           ),
                         ),
                   ],
