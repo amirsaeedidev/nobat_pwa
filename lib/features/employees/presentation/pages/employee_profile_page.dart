@@ -131,7 +131,7 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
         children: [
           AppCard(
             gradient: LinearGradient(
-              colors: [color.withValues(alpha: 0.28), pal.surface],
+              colors: [pal.primary.withValues(alpha: 0.28), pal.surface],
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
             ),
