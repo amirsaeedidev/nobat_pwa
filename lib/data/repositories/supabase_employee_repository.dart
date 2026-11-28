@@ -390,7 +390,13 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
     List<Map<String, dynamic>> existing,
   ) {
     final current = _mapSchedule(existing);
-    if (existing.isNotEmpty && _sameSchedule(employee.schedule, current)) {
+    final hasAdvancedRules = existing.any((row) =>
+        row['break_starts_at'] != null ||
+        row['break_ends_at'] != null ||
+        row['valid_from'] != null ||
+        row['valid_until'] != null);
+    if (existing.isNotEmpty &&
+        (hasAdvancedRules || _sameSchedule(employee.schedule, current))) {
       // Keep break windows and effective date ranges unchanged on a profile edit.
       return existing;
     }
@@ -462,7 +468,19 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
   Future<void> create(Employee employee) => _save(employee);
 
   @override
-  Future<void> update(Employee employee) => _save(employee);
+  Future<void> update(Employee employee) async {
+    await _save(employee);
+    final businessId = await scope.businessId;
+    final terminatedOn =
+        employee.employmentStatus == EmployeeStatus.inactive
+            ? DateTime.now().toIso8601String().substring(0, 10)
+            : null;
+    await client
+        .from('employees')
+        .update({'terminated_on': terminatedOn})
+        .eq('business_id', businessId)
+        .eq('id', employee.id);
+  }
 
   @override
   Future<void> delete(String id) async {
