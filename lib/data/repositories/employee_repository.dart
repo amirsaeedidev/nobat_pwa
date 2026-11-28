@@ -12,6 +12,10 @@ abstract class EmployeeRepository {
   Future<void> update(Employee employee);
 
   Future<void> delete(String id);
+
+  Future<List<Service>> fetchAvailableServices();
+  Future<List<EmployeeServiceConfig>> fetchEmployeeServiceConfigs(String employeeId);
+  Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config);
 }
 
 class MockEmployeeRepository implements EmployeeRepository {
@@ -50,6 +54,18 @@ class MockEmployeeRepository implements EmployeeRepository {
     await _db.delay(180);
     _db.updateEmployee(employee);
   }
+
+  @override
+  Future<List<Service>> fetchAvailableServices() async =>
+      _db.services.where((service) => service.isActive).toList();
+
+  @override
+  Future<List<EmployeeServiceConfig>> fetchEmployeeServiceConfigs(String employeeId) async =>
+      _db.employeeServiceConfigsFor(employeeId);
+
+  @override
+  Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config) async =>
+      _db.saveEmployeeServiceConfig(config);
 
   @override
   Future<void> delete(String id) async {
