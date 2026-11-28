@@ -79,11 +79,11 @@ class SupabaseCustomerRepository implements CustomerRepository {
     final slash = String.fromCharCode(92);
     return value
         .replaceAll(slash, '$slash$slash')
-        .replaceAll('%', '$slash%')
-        .replaceAll('_', '$slash_')
-        .replaceAll(',', '$slash,')
-        .replaceAll('(', '$slash(')
-        .replaceAll(')', '$slash)');
+        .replaceAll('%', '${slash}%')
+        .replaceAll('_', '${slash}_')
+        .replaceAll(',', '${slash},')
+        .replaceAll('(', '${slash}(')
+        .replaceAll(')', '${slash})');
   }
 
   dynamic _applySearch(dynamic query, String value) {
