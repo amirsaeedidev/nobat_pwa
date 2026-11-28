@@ -75,12 +75,12 @@ class SupabaseCustomerRepository implements CustomerRepository {
   }
 
   String _escapeFilter(String value) => value
-      .replaceAll(r'\\', r'\\\\')
+      .replaceAll(r'\', r'\\')
       .replaceAll('%', r'\\%')
       .replaceAll('_', r'\\_')
-      .replaceAll(',', r'\\,')
-      .replaceAll('(', r'\\(')
-      .replaceAll(')', r'\\)');
+      .replaceAll(',', r'\,')
+      .replaceAll('(', r'\(')
+      .replaceAll(')', r'\)');
 
   dynamic _applySearch(dynamic query, String value) {
     final term = _escapeFilter(value.trim());
