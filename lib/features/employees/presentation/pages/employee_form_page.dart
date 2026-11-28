@@ -13,8 +13,8 @@ import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../data/models/employee.dart';
+import '../../../../data/models/service.dart';
 import '../../../../data/models/enums.dart';
-import '../../../services/presentation/providers/services_provider.dart';
 import '../providers/employees_provider.dart';
 
 /// فرم افزودن/ویرایش پرسنل با برنامه هفتگی، تعطیلات و مجوزها.
@@ -43,22 +43,15 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
   EmployeeStatus _status = EmployeeStatus.active;
   DateTime? _startedAt;
   List<String> _serviceIds = [];
-  List<String> _permissions = ['appointments', 'customers'];
   final Map<int, List<Shift>> _schedule = {};
   bool _saving = false;
   bool _prefilled = false;
+  bool _loadingEmployee = false;
+  bool _loadingServices = true;
+  String? _employeeLoadError;
+  String? _servicesError;
+  List<Service> _availableServices = const [];
   Employee? _existing;
-
-  static const _permissionOptions = {
-    'dashboard': 'پیشخوان',
-    'appointments': 'نوبت‌ها',
-    'customers': 'مشتریان',
-    'services': 'خدمات',
-    'employees': 'پرسنل',
-    'sms': 'پیامک',
-    'reports': 'گزارش‌ها',
-    'settings': 'تنظیمات',
-  };
 
   @override
   void initState() {
@@ -73,9 +66,50 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
     super.didChangeDependencies();
     if (_prefilled) return;
     _prefilled = true;
-    if (widget.employeeId != null) {
-      final employee = context.read<EmployeesProvider>().byIdSync(widget.employeeId!);
-      if (employee != null) {
+    _loadServices();
+    if (widget.employeeId != null) _loadEmployee();
+  }
+
+  Future<void> _loadServices() async {
+    setState(() {
+      _loadingServices = true;
+      _servicesError = null;
+    });
+    try {
+      final services =
+          await context.read<EmployeesProvider>().fetchAvailableServices();
+      if (!mounted) return;
+      setState(() {
+        _availableServices = services;
+        _loadingServices = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _servicesError = error.toString();
+        _availableServices = const [];
+        _loadingServices = false;
+      });
+    }
+  }
+
+  Future<void> _loadEmployee() async {
+    setState(() {
+      _loadingEmployee = true;
+      _employeeLoadError = null;
+    });
+    try {
+      final employee =
+          await context.read<EmployeesProvider>().byId(widget.employeeId!);
+      if (!mounted) return;
+      if (employee == null) {
+        setState(() {
+          _employeeLoadError = 'پرسنل یافت نشد یا مجوز مشاهده آن وجود ندارد.';
+          _loadingEmployee = false;
+        });
+        return;
+      }
+      setState(() {
         _existing = employee;
         _name.text = employee.fullName;
         _phone.text = employee.phone;
@@ -89,13 +123,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
         _status = employee.employmentStatus;
         _startedAt = employee.startedAt;
         _role = employee.role;
-        _status = employee.employmentStatus;
         _serviceIds = [...employee.serviceIds];
-        _permissions = [...employee.permissions];
         _schedule
           ..clear()
           ..addAll(employee.schedule.map((k, v) => MapEntry(k, [...v])));
-      }
+        _loadingEmployee = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _employeeLoadError = error.toString();
+        _loadingEmployee = false;
+      });
     }
   }
 
@@ -114,63 +153,97 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
-    final provider = context.read<EmployeesProvider>();
-    final employee = (_existing ??
-            Employee(
-              id: provider.nextId(),
-              fullName: '',
-              phone: '',
-              colorValue: 0xFF2563EB,
-            ))
-        .copyWith(
-      fullName: _name.text.trim(),
-      phone: _phone.text.trim(),
-      title: _title.text.trim(),
-      email: _email.text.trim(),
-      role: _role,
-      isActive: _status == EmployeeStatus.active,
-      status: _status,
-      specialties: _specialties.text.split(RegExp(r'[,،]')).map((value) => value.trim()).where((value) => value.isNotEmpty).toSet().toList(),
-      notes: _notes.text.trim(),
-      emergencyContactName: _emergencyName.text.trim(),
-      emergencyContactPhone: _emergencyPhone.text.trim(),
-      avatarAsset: _avatarAsset.text.trim(),
-      serviceIds: _serviceIds,
-      permissions: _permissions,
-      schedule: _schedule,
-      startedAt: _startedAt ?? _existing?.startedAt ?? DateTime.now(),
-    );
-    final saved = _existing != null ? await provider.update(employee) : await provider.create(employee);
-    if (!saved) {
-      if (mounted) {
-        setState(() => _saving = false);
-        AppToast.show(context, 'این شماره موبایل قبلاً برای پرسنل دیگری ثبت شده است.', success: false);
-      }
+    if (!_formKey.currentState!.validate() ||
+        _loadingEmployee ||
+        _loadingServices ||
+        _employeeLoadError != null ||
+        _servicesError != null) {
       return;
     }
-    if (!mounted) return;
-    setState(() => _saving = false);
-    AppToast.show(context, _existing != null ? 'اطلاعات پرسنل به‌روزرسانی شد' : 'پرسنل جدید اضافه شد');
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/employees');
+    setState(() => _saving = true);
+    final provider = context.read<EmployeesProvider>();
+    try {
+      final employee = (_existing ??
+              Employee(
+                id: provider.nextId(),
+                fullName: '',
+                phone: '',
+                colorValue: 0xFF2563EB,
+              ))
+          .copyWith(
+        fullName: _name.text.trim(),
+        phone: _phone.text.trim(),
+        title: _title.text.trim(),
+        email: _email.text.trim(),
+        role: _role,
+        isActive: _status == EmployeeStatus.active,
+        status: _status,
+        specialties: _specialties.text
+            .split(RegExp(r'[,،]'))
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList(),
+        notes: _notes.text.trim(),
+        emergencyContactName: _emergencyName.text.trim(),
+        emergencyContactPhone: _emergencyPhone.text.trim(),
+        avatarAsset: _avatarAsset.text.trim(),
+        serviceIds: _serviceIds,
+        schedule: _schedule,
+        startedAt: _startedAt ?? _existing?.startedAt ?? DateTime.now(),
+      );
+      final saved = _existing != null
+          ? await provider.update(employee)
+          : await provider.create(employee);
+      if (!saved) {
+        if (mounted) {
+          setState(() => _saving = false);
+          AppToast.show(
+            context,
+            'این شماره موبایل قبلاً برای پرسنل دیگری ثبت شده است.',
+            success: false,
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppToast.show(
+        context,
+        _existing != null
+            ? 'اطلاعات پرسنل در پایگاه داده به‌روزرسانی شد'
+            : 'پرسنل جدید در پایگاه داده ثبت شد',
+      );
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/employees');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppToast.show(context, error.toString(), success: false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final services = context.watch<ServicesProvider>().items;
+    final services = _availableServices;
 
     return PageScaffold(
       title: widget.employeeId == null ? 'پرسنل جدید' : 'ویرایش پرسنل',
       subtitle: 'پروفایل، دسترسی و برنامه کاری',
       icon: Icons.badge_rounded,
       showBackButton: true,
-      child: Form(
+      child: _loadingEmployee || _employeeLoadError != null
+          ? (_loadingEmployee
+              ? const Center(child: CircularProgressIndicator())
+              : ErrorStateView(
+                  description: _employeeLoadError!,
+                  onRetry: _loadEmployee,
+                ))
+          : Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,40 +341,40 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                 children: [
                   const SectionHeader(title: 'خدمات قابل ارائه'),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final service in services)
-                        FilterChip(
-                          label: Text(service.title),
-                          selected: _serviceIds.contains(service.id),
-                          onSelected: (selected) => setState(() {
-                            _serviceIds = selected
-                                ? [..._serviceIds, service.id]
-                                : _serviceIds.where((id) => id != service.id).toList();
-                          }),
-                        ),
-                    ],
-                  ),
+                  if (_loadingServices)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_servicesError != null)
+                    ErrorStateView(
+                      description: _servicesError!,
+                      onRetry: _loadServices,
+                    )
+                  else if (services.isEmpty)
+                    const EmptyState(
+                      compact: true,
+                      title: 'خدمت فعالی در پایگاه داده مجموعه وجود ندارد',
+                      description: 'برای اختصاص خدمت، ابتدا آن را در ماژول خدمات ثبت کنید.',
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final service in services)
+                          FilterChip(
+                            label: Text(service.title),
+                            selected: _serviceIds.contains(service.id),
+                            onSelected: (selected) => setState(() {
+                              _serviceIds = selected
+                                  ? [..._serviceIds, service.id]
+                                  : _serviceIds.where((id) => id != service.id).toList();
+                            }),
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 18),
-                  const SectionHeader(title: 'مجوزهای دسترسی'),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final entry in _permissionOptions.entries)
-                        FilterChip(
-                          label: Text(entry.value),
-                          selected: _permissions.contains(entry.key),
-                          onSelected: (selected) => setState(() {
-                            _permissions = selected
-                                ? [..._permissions, entry.key]
-                                : _permissions.where((p) => p != entry.key).toList();
-                          }),
-                        ),
-                    ],
+                  const Text(
+                    'مجوزهای حساب کاربری از عضویت مجموعه و بخش نقش‌ها و مجوزها کنترل می‌شود؛ این فرم مجوز محلی یا آزمایشی ذخیره نمی‌کند.',
+                    style: TextStyle(fontSize: 11, height: 1.7),
                   ),
                 ],
               ),
@@ -330,7 +403,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
             const SizedBox(height: 14),
             LayoutBuilder(builder: (context, constraints) {
               final saveButton = SolidButton(
-                label: 'ذخیره پرسنل', icon: Icons.check_rounded, loading: _saving, onPressed: _save,
+                label: 'ذخیره پرسنل', icon: Icons.check_rounded, loading: _saving, onPressed: _saving || _loadingServices || _servicesError != null ? null : _save,
               );
               final cancelButton = SolidButton(
                 label: 'انصراف', outlined: true,
