@@ -208,7 +208,7 @@ class SupabaseCustomerRepository implements CustomerRepository {
         .count(CountOption.exact);
 
     final rows = response.data;
-    final total = response.count ?? rows.length;
+    final total = response.count;
     final ids = rows.map((row) => row['id'].toString()).toList();
     final appointments = await _appointmentsByCustomer(businessId, ids);
 
