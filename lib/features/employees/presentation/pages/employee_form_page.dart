@@ -37,7 +37,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
   final _notes = TextEditingController();
   final _emergencyName = TextEditingController();
   final _emergencyPhone = TextEditingController();
-  final _avatarAsset = TextEditingController();
 
   StaffRole _role = StaffRole.specialist;
   EmployeeStatus _status = EmployeeStatus.active;
@@ -119,7 +118,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
         _notes.text = employee.notes;
         _emergencyName.text = employee.emergencyContactName;
         _emergencyPhone.text = employee.emergencyContactPhone;
-        _avatarAsset.text = employee.avatarAsset;
         _status = employee.employmentStatus;
         _startedAt = employee.startedAt;
         _role = employee.role;
@@ -148,7 +146,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
     _notes.dispose();
     _emergencyName.dispose();
     _emergencyPhone.dispose();
-    _avatarAsset.dispose();
     super.dispose();
   }
 
@@ -187,7 +184,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
         notes: _notes.text.trim(),
         emergencyContactName: _emergencyName.text.trim(),
         emergencyContactPhone: _emergencyPhone.text.trim(),
-        avatarAsset: _avatarAsset.text.trim(),
         serviceIds: _serviceIds,
         schedule: _schedule,
         startedAt: _startedAt ?? _existing?.startedAt ?? DateTime.now(),
@@ -288,8 +284,6 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                     icon: Icons.mail_outline_rounded,
                     keyboardType: TextInputType.emailAddress,
                   ),
-                  const SizedBox(height: 12),
-                  AppTextField(controller: _avatarAsset, label: 'مسیر تصویر محلی (اختیاری)', hint: 'assets/image/personnel/sample.png', icon: Icons.image_outlined),
                   const SizedBox(height: 12),
                   AppTextField(controller: _specialties, label: 'تخصص‌ها و مهارت‌ها', hint: 'مثلاً رنگ و مش، کراتین، مشاوره', icon: Icons.workspace_premium_outlined),
                   const SizedBox(height: 12),
