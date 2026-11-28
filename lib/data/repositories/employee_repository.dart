@@ -1,5 +1,7 @@
 import '../mock/app_database.dart';
 import '../models/employee.dart';
+import '../models/employee_service_config.dart';
+import '../models/service.dart';
 import 'operations_repository.dart';
 
 abstract class EmployeeRepository {
