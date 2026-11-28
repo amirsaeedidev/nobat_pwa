@@ -108,15 +108,15 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     Future<void> deleteCustomer() async {
       final confirmed = await showSensitiveOperationDialog(
         context,
-        title: 'حذف یا بایگانی مشتری',
-        description: 'اگر مشتری سابقه نوبت یا دریافت مالی داشته باشد، پروفایل بایگانی می‌شود تا پیوند سوابق حفظ شود؛ در غیر این صورت حذف قابل بازگردانی انجام می‌شود.',
+        title: 'بایگانی مشتری',
+        description: 'اطلاعات مشتری از فهرست فعال خارج می‌شود و سوابق مرتبط با نوبت‌ها و امور مالی در پایگاه داده حفظ می‌شوند.',
         recordDetails: {
           'نام مشتری': customer.fullName,
           'شماره تماس': customer.phone,
           'تعداد سوابق نوبت': appointments.length.toString(),
           'مجموع خرید': '${FaNum.ofInt(customer.totalSpent.round())} تومان',
         },
-        isReversible: true,
+        isReversible: false,
         confirmLabel: 'ادامه عملیات',
       );
       if (!confirmed || !context.mounted) return;
@@ -138,7 +138,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
       icon: Icons.person_rounded,
       showBackButton: true,
       actions: [
-        SoftButton(label: 'حذف / بایگانی', color: pal.danger, onTap: deleteCustomer),
+        SoftButton(label: 'بایگانی مشتری', color: pal.danger, onTap: deleteCustomer),
         SoftButton(label: 'ویرایش', icon: Icons.edit_rounded, onTap: () => context.push('/customers/${customer.id}/edit')),
         SolidButton(
           label: 'نوبت جدید',
@@ -148,7 +148,7 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
         ),
       ],
       mobileActions: [
-        TextButton(onPressed: deleteCustomer, child: const Text('حذف')),
+        TextButton(onPressed: deleteCustomer, child: const Text('بایگانی')),
         CircleIconButton(icon: Icons.edit_rounded, size: 38, onTap: () => context.push('/customers/${customer.id}/edit')),
       ],
       child: Column(
