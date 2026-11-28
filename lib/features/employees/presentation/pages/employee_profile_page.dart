@@ -175,10 +175,6 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.star_rounded, size: 13, color: pal.warning),
-                            Text(FaNum.convert(employee.rating.toStringAsFixed(1)), style: TextStyle(fontSize: 10.5, color: pal.textSecondary)),
-                          ]),
                           Text(Fmt.phone(employee.phone), style: TextStyle(fontSize: 10.5, color: pal.textSecondary)),
                         ],
                       ),
