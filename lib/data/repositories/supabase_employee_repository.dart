@@ -107,6 +107,7 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
     return Employee(
       id: row['id'].toString(),
       businessId: row['business_id']?.toString(),
+      authUserId: row['auth_user_id']?.toString(),
       fullName: row['full_name'] as String? ?? '',
       phone: row['phone'] as String? ?? '',
       email: row['email'] as String? ?? '',
@@ -483,6 +484,23 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
   }
 
   @override
+  Future<void> setBusinessMembership(String employeeId, String? userId) async {
+    final businessId = await scope.businessId;
+    final row = await client
+        .from('employees')
+        .update({'auth_user_id': userId})
+        .eq('business_id', businessId)
+        .eq('id', employeeId)
+        .select('id')
+        .maybeSingle();
+    if (row == null) {
+      throw StateError('پرسنل یافت نشد یا مجوز اتصال عضویت وجود ندارد.');
+    }
+    // The composite FK (business_id, auth_user_id) guarantees that the linked
+    // account is a membership of this same business; cross-tenant links fail.
+  }
+
+  @override
   Future<void> delete(String id) async {
     final businessId = await scope.businessId;
     final row = await client
@@ -523,6 +541,9 @@ class UnavailableEmployeeRepository implements EmployeeRepository {
 
   @override
   Future<void> update(Employee employee) async => _fail();
+
+  @override
+  Future<void> setBusinessMembership(String employeeId, String? userId) async => _fail();
 
   @override
   Future<void> delete(String id) async => _fail();
