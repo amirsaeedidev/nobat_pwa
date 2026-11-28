@@ -94,7 +94,6 @@ class _CustomerProfilePageState extends State<CustomerProfilePage> {
     Customer customer,
     List<Appointment> appointmentRows,
   ) {
-    final provider = context.watch<CustomersProvider>();
     final pal = context.pal;
     final appointments = List<Appointment>.from(appointmentRows)
       ..sort((a, b) => b.startAt.compareTo(a.startAt));
