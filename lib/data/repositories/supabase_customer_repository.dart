@@ -409,7 +409,7 @@ class SupabaseCustomerRepository implements CustomerRepository {
       final services = servicesByAppointment[id] ?? const [];
       final statusKey = switch (row['status']?.toString()) {
         'no_show' => 'noShow',
-        'rejected' => 'cancelled',
+        'rejected' => 'rejected',
         final value => value ?? 'pending',
       };
 
