@@ -223,8 +223,7 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
         .eq('business_id', businessId)
         .eq('employee_id', _uuid(employeeId, 'employeeId'))
         .isFilter('deleted_at', null)
-        .neq('status', 'cancelled')
-        .neq('status', 'rejected')
+        .inFilter('status', ['pending', 'confirmed'])
         .lt('starts_at', endAt.toUtc().toIso8601String())
         .gt('ends_at', startAt.toUtc().toIso8601String());
     if (ignoreId != null) query = query.neq('id', _uuid(ignoreId, 'ignoreId'));
