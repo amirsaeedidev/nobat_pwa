@@ -184,6 +184,18 @@ class AppTopBar extends StatelessWidget {
                       ),
                   ],
                 ),
+              if (showLogo && compactLogoHeader && actions.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: actions,
+                  ),
+                ),
+              ],
               if (bottom != null) ...[
                 const SizedBox(height: 10),
                 bottom!,
