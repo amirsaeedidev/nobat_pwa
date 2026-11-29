@@ -141,6 +141,8 @@ class EmployeeFinanceEntry {
     required this.commissionAmount,
     required this.companyShare,
     this.reversesEntryId,
+    this.customerName,
+    this.serviceTitle,
   });
 
   final String id;
@@ -160,6 +162,8 @@ class EmployeeFinanceEntry {
   final int commissionAmount;
   final int companyShare;
   final String? reversesEntryId;
+  final String? customerName;
+  final String? serviceTitle;
 
   Map<String, dynamic> toJson() => {
     'id': id, 'employee_id': employeeId, 'appointment_id': appointmentId, 'service_id': serviceId,
