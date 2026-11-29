@@ -143,9 +143,15 @@ class ServicesProvider extends DbBoundProvider {
     return true;
   }
 
-  Future<void> remove(String id) => _repository.delete(id);
+  Future<void> remove(String id) async {
+    await _repository.delete(id);
+    await load();
+  }
 
-  Future<void> toggle(String id, bool active) => _repository.toggle(id, active);
+  Future<void> toggle(String id, bool active) async {
+    await _repository.toggle(id, active);
+    await load();
+  }
 
   Future<void> addCategory(String name) async {
     await _repository.addCategory(name);
@@ -169,8 +175,7 @@ class ServicesProvider extends DbBoundProvider {
 
   Future<void> saveEmployeeServiceConfig(EmployeeServiceConfig config) async {
     await _repository.saveEmployeeServiceConfig(config);
-    _employeeConfigs['${config.employeeId}::${config.serviceId}'] = config;
-    notifyListeners();
+    await load();
   }
 
   String nextId() => 'srv-${DateTime.now().millisecondsSinceEpoch}';
