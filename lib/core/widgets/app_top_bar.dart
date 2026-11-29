@@ -80,12 +80,12 @@ class AppTopBar extends StatelessWidget {
                     children: [
                       const _DateTimeLogo(),
                       const Spacer(),
-                      if (onSearch != null && !narrowHeader) ...[
+                      if (onSearch != null && !narrowHeader && !compactLogoHeader) ...[
                         HugeIconCircleButton(icon: HugeIcons.strokeRoundedSearch01, size: 30, tooltip: 'جست‌وجوی سراسری', onTap: onSearch),
                       ],
                       if (!compactLogoHeader) ...actions,
                       if (!compactLogoHeader && actions.isNotEmpty) const SizedBox(width: 8),
-                      if (onBell != null) ...[
+                      if (onBell != null && !compactLogoHeader) ...[
                         CircleIconButton(
                           icon: Icons.notifications_none_rounded,
                           size: 40,
@@ -94,7 +94,7 @@ class AppTopBar extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                       ],
-                      if (onProfile != null)
+                      if (onProfile != null && !compactLogoHeader)
                         GestureDetector(
                           onTap: onProfile,
                           child: Container(
@@ -154,12 +154,12 @@ class AppTopBar extends StatelessWidget {
                       )
                     else
                       const Spacer(),
-                    ...actions,
-                    if (actions.isNotEmpty) const SizedBox(width: 8),
-                    if (onSearch != null) ...[
+                    if (!narrowHeader) ...actions,
+                    if (!narrowHeader && actions.isNotEmpty) const SizedBox(width: 8),
+                    if (onSearch != null && !narrowHeader) ...[
                       HugeIconCircleButton(icon: HugeIcons.strokeRoundedSearch01, size: 30, tooltip: 'جست‌وجوی سراسری', onTap: onSearch),
                     ],
-                    if (onBell != null) ...[
+                    if (onBell != null && !narrowHeader) ...[
                       CircleIconButton(
                         icon: Icons.notifications_none_rounded,
                         size: 40,
@@ -168,7 +168,7 @@ class AppTopBar extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                     ],
-                    if (onProfile != null)
+                    if (onProfile != null && !narrowHeader)
                       GestureDetector(
                         onTap: onProfile,
                         child: Container(
@@ -184,7 +184,8 @@ class AppTopBar extends StatelessWidget {
                       ),
                   ],
                 ),
-              if (showLogo && compactLogoHeader && actions.isNotEmpty) ...[
+              if (showLogo && compactLogoHeader &&
+                  (actions.isNotEmpty || onSearch != null || onBell != null || onProfile != null)) ...[
                 const SizedBox(height: 8),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
@@ -192,7 +193,82 @@ class AppTopBar extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     alignment: WrapAlignment.end,
-                    children: actions,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ...actions,
+                      if (onSearch != null)
+                        HugeIconCircleButton(
+                          icon: HugeIcons.strokeRoundedSearch01,
+                          size: 30,
+                          tooltip: 'جست‌وجوی سراسری',
+                          onTap: onSearch,
+                        ),
+                      if (onBell != null)
+                        CircleIconButton(
+                          icon: Icons.notifications_none_rounded,
+                          size: 40,
+                          badge: hasNotification,
+                          onTap: onBell,
+                        ),
+                      if (onProfile != null)
+                        GestureDetector(
+                          onTap: onProfile,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: pal.surfaceAlt,
+                              border: Border.all(color: pal.borderStrong),
+                            ),
+                            child: Icon(Icons.person_outline_rounded, size: 20, color: pal.textSecondary),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              if (!showLogo && narrowHeader &&
+                  (actions.isNotEmpty || onSearch != null || onBell != null || onProfile != null)) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ...actions,
+                      if (onSearch != null)
+                        HugeIconCircleButton(
+                          icon: HugeIcons.strokeRoundedSearch01,
+                          size: 30,
+                          tooltip: 'جست‌وجوی سراسری',
+                          onTap: onSearch,
+                        ),
+                      if (onBell != null)
+                        CircleIconButton(
+                          icon: Icons.notifications_none_rounded,
+                          size: 40,
+                          badge: hasNotification,
+                          onTap: onBell,
+                        ),
+                      if (onProfile != null)
+                        GestureDetector(
+                          onTap: onProfile,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: pal.surfaceAlt,
+                              border: Border.all(color: pal.borderStrong),
+                            ),
+                            child: Icon(Icons.person_outline_rounded, size: 20, color: pal.textSecondary),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
