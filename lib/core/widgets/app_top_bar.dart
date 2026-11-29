@@ -363,7 +363,9 @@ class DesktopPageHeader extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 620) {
+        // Reserve a stacked header until the content area is wide enough for
+        // the title block and all action controls to share one row.
+        if (constraints.maxWidth < 960) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
