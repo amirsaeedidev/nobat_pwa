@@ -74,7 +74,9 @@ class AppChart extends StatelessWidget {
           ? box.maxWidth
           : MediaQuery.sizeOf(context).width;
       final compact = availableWidth < 360;
-      final h = math.max(120.0, height).toDouble();
+      // Circular charts are often placed in compact dashboard tiles; honor their
+      // requested diameter instead of forcing the 120px minimum used by axes charts.
+      final h = circular ? height : math.max(120.0, height).toDouble();
       return SizedBox(
         width: availableWidth,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
