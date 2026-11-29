@@ -2,7 +2,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/employee_service_config.dart';
 import '../models/service.dart';
-import 'employee_repository.dart';
 import 'service_repository.dart';
 import 'supabase_employee_repository.dart';
 
@@ -164,7 +163,7 @@ class SupabaseServiceCatalogRepository implements ServiceRepository {
   @override
   Future<void> create(Service service) async {
     final configs = service.employeeIds
-        .map((employeeId) => EmployeeServiceConfig(employeeId: employeeId, serviceId: 'pending'))
+        .map((employeeId) => EmployeeServiceConfig(employeeId: employeeId, serviceId: service.id))
         .toList(growable: false);
     await _save(service, serviceId: null, configs: configs);
   }
