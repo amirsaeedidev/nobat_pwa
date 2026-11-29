@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nobat_pwa/data/models/enums.dart';
+import 'package:datetime/data/models/enums.dart';
 
 void main() {
   group('AppointmentStatus Supabase mapping', () {
