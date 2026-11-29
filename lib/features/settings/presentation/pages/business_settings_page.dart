@@ -210,52 +210,78 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
                 children: [
                   const SectionHeader(title: 'اطلاعات تماس و نشانی'),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppTextField(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final fields = [
+                        AppTextField(
                           controller: _phone,
                           label: 'تلفن ثابت',
                           icon: Icons.call_outlined,
                           numericFa: true,
                           validator: (v) => Validators.required(v, label: 'تلفن'),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AppTextField(
+                        AppTextField(
                           controller: _mobile,
                           label: 'موبایل',
                           icon: Icons.phone_iphone_rounded,
                           numericFa: true,
                           validator: Validators.mobile,
                         ),
-                      ),
-                    ],
+                      ];
+                      if (constraints.maxWidth < 480) {
+                        return Column(
+                          children: [
+                            fields[0],
+                            const SizedBox(height: 12),
+                            fields[1],
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: fields[0]),
+                          const SizedBox(width: 10),
+                          Expanded(child: fields[1]),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   AppTextField(controller: _email, label: 'ایمیل', icon: Icons.mail_outline_rounded),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppDropdown<String>(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final fields = [
+                        AppDropdown<String>(
                           label: 'استان',
                           items: _provinces.contains(_province) ? _provinces : [..._provinces, _province],
                           value: _province,
                           onChanged: (v) => setState(() => _province = v ?? _province),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AppDropdown<String>(
+                        AppDropdown<String>(
                           label: 'شهر',
                           items: _cities.contains(_city) ? _cities : [..._cities, _city],
                           value: _city,
                           onChanged: (v) => setState(() => _city = v ?? _city),
                         ),
-                      ),
-                    ],
+                      ];
+                      if (constraints.maxWidth < 480) {
+                        return Column(
+                          children: [
+                            fields[0],
+                            const SizedBox(height: 12),
+                            fields[1],
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: fields[0]),
+                          const SizedBox(width: 10),
+                          Expanded(child: fields[1]),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   AppTextField(controller: _address, label: 'نشانی', icon: Icons.location_on_outlined, maxLines: 2),
