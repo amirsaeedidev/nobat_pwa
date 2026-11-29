@@ -179,9 +179,15 @@ class BookingProvider extends DbBoundProvider {
     _service = service;
     _employee = null;
     _slot = null;
-    _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
-    _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
-    _step = 1;
+    try {
+      _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
+      _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
+      _step = 1;
+      _error = null;
+    } catch (_) {
+      _availableEmployees = const [];
+      _error = 'دریافت پرسنل از سامانه ممکن نشد؛ اتصال و دسترسی حساب را بررسی کنید.';
+    }
     notifyListeners();
   }
 
@@ -233,7 +239,17 @@ class BookingProvider extends DbBoundProvider {
     }
     _loading = true;
     notifyListeners();
-    final existing = await _appointments.fetchForDay(_date.toDateTime(), employeeId: employee.id);
+    List<Appointment> existing;
+    try {
+      existing = await _appointments.fetchForDay(_date.toDateTime(), employeeId: employee.id);
+    } catch (_) {
+      if (generation != _slotGeneration) return;
+      _slots = const [];
+      _loading = false;
+      _error = 'دریافت نوبت‌های ثبت‌شده ممکن نشد؛ اتصال و دسترسی حساب را بررسی کنید.';
+      notifyListeners();
+      return;
+    }
     if (generation != _slotGeneration) return;
     final shifts = _employees is MockEmployeeRepository
         ? db.employeeShiftsForDate(employee.id, _date.toDateTime())
