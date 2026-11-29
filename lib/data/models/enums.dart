@@ -6,6 +6,7 @@ enum AppointmentStatus {
   confirmed('تأیید شده', Color(0xFF2563EB)),
   completed('تکمیل شده', Color(0xFF22C55E)),
   cancelled('لغو شده', Color(0xFFEF4444)),
+  rejected('رد شده', Color(0xFFEF4444)),
   noShow('عدم حضور', Color(0xFF9CA3AF));
 
   const AppointmentStatus(this.label, this.color);
@@ -25,6 +26,7 @@ enum AppointmentStatus {
         AppointmentStatus.confirmed => Icons.verified_rounded,
         AppointmentStatus.completed => Icons.check_circle_rounded,
         AppointmentStatus.cancelled => Icons.cancel_rounded,
+        AppointmentStatus.rejected => Icons.block_rounded,
         AppointmentStatus.noShow => Icons.person_off_rounded,
       };
 }
