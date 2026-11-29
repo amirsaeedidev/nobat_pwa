@@ -108,13 +108,44 @@ class SupabaseEmployeeWalletRepository {
     if (from != null) query = query.gte('created_at', from.toUtc().toIso8601String());
     if (to != null) query = query.lte('created_at', to.toUtc().toIso8601String());
     final rows = await query.order('created_at', ascending: false);
+
+    // Reuse the authorized appointment RPC for customer/service snapshots.
+    // It returns only appointments the current account is permitted to see.
+    final appointmentPage = await _client.rpc('list_appointments', params: {
+      'p_business_id': businessId,
+      'p_employee_id': employeeId,
+      'p_page': 1,
+      'p_page_size': 100,
+      'p_ascending': false,
+    });
+    final appointmentPayload = Map<String, dynamic>.from(appointmentPage as Map);
+    final appointmentInfo = <String, Map<String, String>>{};
+    for (final raw in (appointmentPayload['items'] as List? ?? const [])) {
+      final appointment = Map<String, dynamic>.from(raw as Map);
+      final customer = appointment['customers'] is Map
+          ? Map<String, dynamic>.from(appointment['customers'] as Map)
+          : <String, dynamic>{};
+      final services = appointment['appointment_services'] as List? ?? const [];
+      for (final serviceRaw in services) {
+        final service = Map<String, dynamic>.from(serviceRaw as Map);
+        if (service['service_id']?.toString() == null) continue;
+        appointmentInfo['${appointment['id']}::${service['service_id']}'] = {
+          'customer': customer['full_name']?.toString() ?? '',
+          'service': service['title_snapshot']?.toString() ?? '',
+        };
+      }
+    }
+
     return rows.map((raw) {
       final row = Map<String, dynamic>.from(raw);
+      final appointmentId = row['appointment_id'] as String? ?? '';
+      final serviceId = row['service_id'] as String? ?? '';
+      final info = appointmentInfo['$appointmentId::$serviceId'];
       return EmployeeFinanceEntry(
         id: row['id'] as String,
         employeeId: row['employee_id'] as String,
-        appointmentId: row['appointment_id'] as String? ?? '',
-        serviceId: row['service_id'] as String? ?? '',
+        appointmentId: appointmentId,
+        serviceId: serviceId,
         createdAt: DateTime.parse(row['created_at'] as String),
         type: switch (row['entry_type']) {
           'refund' => FinanceEntryType.refund,
@@ -133,6 +164,8 @@ class SupabaseEmployeeWalletRepository {
         commissionAmount: (row['commission_amount_toman'] as num?)?.toInt() ?? 0,
         companyShare: (row['company_share_toman'] as num?)?.toInt() ?? 0,
         reversesEntryId: row['reverses_entry_id'] as String?,
+        customerName: info?['customer'],
+        serviceTitle: info?['service'],
       );
     }).toList();
   }
