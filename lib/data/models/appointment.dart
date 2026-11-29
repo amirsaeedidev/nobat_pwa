@@ -69,7 +69,7 @@ class Appointment {
   /// بررسی تداخل زمانی با نوبت دیگر برای یک متخصص.
   bool overlaps(DateTime otherStart, int otherDuration, {String? sameEmployeeId}) {
     if (sameEmployeeId != null && sameEmployeeId != employeeId) return false;
-    if (status == AppointmentStatus.cancelled) return false;
+    if (status == AppointmentStatus.cancelled || status == AppointmentStatus.rejected) return false;
     final otherEnd = otherStart.add(Duration(minutes: otherDuration));
     return startAt.isBefore(otherEnd) && otherStart.isBefore(endAt);
   }

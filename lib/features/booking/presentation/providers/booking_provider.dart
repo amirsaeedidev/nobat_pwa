@@ -94,7 +94,7 @@ class BookingProvider extends DbBoundProvider {
 
   @override
   void onDatabaseChanged() {
-    _refreshAfterDatabaseChange();
+    if (_services is MockServiceRepository) _refreshAfterDatabaseChange();
   }
 
   Future<void> _refreshAfterDatabaseChange() async {
@@ -124,8 +124,13 @@ class BookingProvider extends DbBoundProvider {
         }
       }
     } catch (_) {
-      _availableServices = db.services.where((item) => item.isActive).toList();
-      _availableEmployees = db.employees.where((item) => item.isActive).toList();
+      if (_services is MockServiceRepository) {
+        _availableServices = db.services.where((item) => item.isActive).toList();
+        _availableEmployees = db.employees.where((item) => item.isActive).toList();
+      } else {
+        _availableServices = const [];
+        _availableEmployees = const [];
+      }
     }
     if (generation == _catalogGeneration) notifyListeners();
   }
@@ -140,7 +145,9 @@ class BookingProvider extends DbBoundProvider {
       _availableServices = services;
     } catch (_) {
       if (generation != _catalogGeneration) return;
-      _availableServices = db.services.where((service) => service.isActive).toList();
+      _availableServices = _services is MockServiceRepository
+          ? db.services.where((service) => service.isActive).toList()
+          : const [];
     } finally {
       if (generation == _catalogGeneration) {
         _loading = false;
@@ -172,9 +179,15 @@ class BookingProvider extends DbBoundProvider {
     _service = service;
     _employee = null;
     _slot = null;
-    _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
-    _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
-    _step = 1;
+    try {
+      _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
+      _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
+      _step = 1;
+      _error = null;
+    } catch (_) {
+      _availableEmployees = const [];
+      _error = 'دریافت پرسنل از سامانه ممکن نشد؛ اتصال و دسترسی حساب را بررسی کنید.';
+    }
     notifyListeners();
   }
 
@@ -201,14 +214,19 @@ class BookingProvider extends DbBoundProvider {
 
   /// تاریخ‌های قابل انتخاب تا سقف مجاز رزرو.
   List<JalaliDate> get selectableDates {
-    final maxDays = db.settings.bookingRules.maxAdvanceDays.clamp(7, 60);
+    final maxDays = _services is MockServiceRepository ? db.settings.bookingRules.maxAdvanceDays.clamp(7, 60) : 30;
     final today = JalaliDate.today();
     return [for (var i = 0; i < maxDays; i++) today.addDays(i)];
   }
 
   bool isDateEnabled(JalaliDate date) {
-    if (_employee != null) return db.employeeShiftsForDate(_employee!.id, date.toDateTime()).isNotEmpty;
-    return !db.settings.holidays.contains(date.weekday);
+    if (_employee != null) {
+      if (_employees is MockEmployeeRepository) {
+        return db.employeeShiftsForDate(_employee!.id, date.toDateTime()).isNotEmpty;
+      }
+      return (_employee!.schedule[date.weekday] ?? const <Shift>[]).isNotEmpty;
+    }
+    return _services is MockServiceRepository ? !db.settings.holidays.contains(date.weekday) : true;
   }
 
   Future<void> _loadSlots() async {
@@ -221,10 +239,24 @@ class BookingProvider extends DbBoundProvider {
     }
     _loading = true;
     notifyListeners();
-    final existing = await _appointments.fetchForDay(_date.toDateTime(), employeeId: employee.id);
+    List<Appointment> existing;
+    try {
+      existing = await _appointments.fetchForDay(_date.toDateTime(), employeeId: employee.id);
+    } catch (_) {
+      if (generation != _slotGeneration) return;
+      _slots = const [];
+      _loading = false;
+      _error = 'دریافت نوبت‌های ثبت‌شده ممکن نشد؛ اتصال و دسترسی حساب را بررسی کنید.';
+      notifyListeners();
+      return;
+    }
     if (generation != _slotGeneration) return;
-    final shifts = db.employeeShiftsForDate(employee.id, _date.toDateTime());
-    final interval = db.settings.bookingRules.slotIntervalMinutes.clamp(15, 60);
+    final shifts = _employees is MockEmployeeRepository
+        ? db.employeeShiftsForDate(employee.id, _date.toDateTime())
+        : (employee.schedule[_date.weekday] ?? const <Shift>[]);
+    final interval = _services is MockServiceRepository
+        ? db.settings.bookingRules.slotIntervalMinutes.clamp(15, 60)
+        : 30;
     final slots = <BookingSlot>[];
     for (final shift in shifts) {
       for (var minutes = shift.startMinutes; minutes + service.durationMinutes <= shift.endMinutes; minutes += interval) {
@@ -234,15 +266,17 @@ class BookingProvider extends DbBoundProvider {
           continue;
         }
         final conflict = existing.any((a) {
-          if (a.status == AppointmentStatus.cancelled) return false;
+          if (a.status == AppointmentStatus.cancelled || a.status == AppointmentStatus.rejected) return false;
           final end = start.add(Duration(minutes: service.durationMinutes + service.bufferMinutes));
           return a.startAt.isBefore(end) && start.isBefore(a.endAt);
         });
-        final scheduleAvailable = db.isEmployeeAvailableAt(
-          employeeId: employee.id,
-          startAt: start,
-          durationMinutes: service.totalMinutes,
-        );
+        final scheduleAvailable = _employees is MockEmployeeRepository
+            ? db.isEmployeeAvailableAt(
+                employeeId: employee.id,
+                startAt: start,
+                durationMinutes: service.totalMinutes,
+              )
+            : minutes + service.totalMinutes <= shift.endMinutes;
         final available = !conflict && scheduleAvailable;
         slots.add(
           BookingSlot(
@@ -306,21 +340,39 @@ class BookingProvider extends DbBoundProvider {
         return false;
       }
 
-      var customer = db.customers.where((c) => c.phone == _phone).firstOrNull;
-      if (customer == null) {
-        customer = Customer(
-          id: 'cus-${DateTime.now().millisecondsSinceEpoch}',
-          fullName: _name.trim(),
-          phone: _phone.trim(),
-          createdAt: DateTime.now(),
-          tags: const ['رزرو آنلاین'],
+      Customer? customer;
+      if (_customers is MockCustomerRepository) {
+        customer = db.customers.where((item) => item.phone == _phone).firstOrNull;
+        if (customer == null) {
+          customer = Customer(
+            id: 'cus-${DateTime.now().millisecondsSinceEpoch}',
+            fullName: _name.trim(),
+            phone: _phone.trim(),
+            createdAt: DateTime.now(),
+            tags: const ['رزرو آنلاین'],
+          );
+          await _customers.create(customer);
+        }
+      } else {
+        final matches = await _customers.fetchAll(query: _phone);
+        customer = matches.where((item) => item.phone == _phone).firstOrNull;
+        customer ??= await _customers.createAndReturn(
+          Customer(
+            id: 'pending',
+            fullName: _name.trim(),
+            phone: _phone.trim(),
+            createdAt: DateTime.now(),
+            tags: const ['رزرو آنلاین'],
+          ),
         );
-        await _customers.create(customer);
       }
 
-      final reference = 'OT-${1500 + db.appointments.length}';
-      final bookedPrice = db.employeeServiceConfig(employee.id, service.id)?.customPrice ?? service.priceAt(slot.start);
-      final bookedDuration = db.effectiveServiceDuration(employee.id, service.id);
+      final reference = 'DT-${DateTime.now().microsecondsSinceEpoch}';
+      final configs = await _services.fetchEmployeeServiceConfigs();
+      final serviceConfig = configs.where((item) =>
+          item.employeeId == employee.id && item.serviceId == service.id).firstOrNull;
+      final bookedPrice = serviceConfig?.customPrice ?? service.priceAt(slot.start);
+      final bookedDuration = serviceConfig?.customDurationMinutes ?? service.totalMinutes;
       final appointment = Appointment(
         id: 'apt-${DateTime.now().millisecondsSinceEpoch}',
         reference: reference,

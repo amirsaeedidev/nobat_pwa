@@ -51,8 +51,12 @@ class AppointmentsProvider extends DbBoundProvider {
     } catch (error) {
       if (generation != _loadGeneration) return;
       _loadNotice = AppFailure.from(error, fallback: AppErrorKind.fetch).persianMessage;
-      final all = db.appointments;
-      _page = PageResult(items: all, total: all.length, page: 1, pageSize: _pageSize);
+      if (_repository is MockAppointmentRepository) {
+        final all = db.appointments;
+        _page = PageResult(items: all, total: all.length, page: 1, pageSize: _pageSize);
+      } else {
+        _page = PageResult.empty(pageSize: _pageSize);
+      }
     } finally {
       if (generation == _loadGeneration) {
         _loading = false;
@@ -63,7 +67,7 @@ class AppointmentsProvider extends DbBoundProvider {
 
   @override
   void onDatabaseChanged() {
-    _loadSilently();
+    if (_repository is MockAppointmentRepository) _loadSilently();
   }
 
   Future<void> _loadSilently() async {
@@ -92,8 +96,12 @@ class AppointmentsProvider extends DbBoundProvider {
     } catch (error) {
       if (generation != _loadGeneration) return;
       _loadNotice = AppFailure.from(error, fallback: AppErrorKind.fetch).persianMessage;
-      final all = db.appointments;
-      _page = PageResult(items: all, total: all.length, page: 1, pageSize: _pageSize);
+      if (_repository is MockAppointmentRepository) {
+        final all = db.appointments;
+        _page = PageResult(items: all, total: all.length, page: 1, pageSize: _pageSize);
+      } else {
+        _page = PageResult.empty(pageSize: _pageSize);
+      }
       notifyListeners();
     }
   }
@@ -178,6 +186,7 @@ class AppointmentsProvider extends DbBoundProvider {
     notifyListeners();
     try {
       await _repository.create(appointment);
+      await load();
       return true;
     } finally {
       _busy = false;
@@ -190,6 +199,7 @@ class AppointmentsProvider extends DbBoundProvider {
     notifyListeners();
     try {
       await _repository.update(appointment);
+      await load();
       return true;
     } finally {
       _busy = false;
@@ -199,14 +209,17 @@ class AppointmentsProvider extends DbBoundProvider {
 
   Future<void> changeStatus(Appointment appointment, AppointmentStatus status, {String? reason}) async {
     await _repository.changeStatus(appointment, status, reason: reason);
+    await load();
   }
 
   Future<void> reschedule(Appointment appointment, DateTime newStart) async {
     await _repository.reschedule(appointment, newStart);
+    await load();
   }
 
   Future<void> delete(String id) async {
     await _repository.delete(id);
+    await load();
   }
 
   Future<List<Appointment>> forCustomer(String customerId) => _repository.fetchForCustomer(customerId);
@@ -217,7 +230,9 @@ class AppointmentsProvider extends DbBoundProvider {
   Future<Appointment?> byId(String id) => _repository.findById(id);
 
   /// یافتن همگام (برای فرم‌ها).
-  Appointment? appointmentById(String id) => db.appointmentById(id);
+  Appointment? appointmentById(String id) =>
+      _repository is MockAppointmentRepository ? db.appointmentById(id) : null;
 
-  List<Appointment> get allAppointments => db.appointments;
+  List<Appointment> get allAppointments =>
+      _repository is MockAppointmentRepository ? db.appointments : const [];
 }
