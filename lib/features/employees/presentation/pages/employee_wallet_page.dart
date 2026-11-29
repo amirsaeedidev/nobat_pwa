@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../../../app/theme/app_palette.dart';
+import '../../../../core/services/supabase_service.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/fa_num.dart';
 import '../../../../core/widgets/app_buttons.dart';
@@ -14,6 +15,7 @@ import '../../../../data/mock/app_database.dart';
 import '../../../../data/models/employee_wallet.dart';
 import '../../../../data/repositories/employee_wallet_repository.dart';
 import '../../../../data/services/employee_wallet_service.dart';
+import 'supabase_employee_wallet_page.dart';
 
 class EmployeeWalletPage extends StatefulWidget {
   const EmployeeWalletPage({super.key, required this.employeeId});
@@ -35,6 +37,9 @@ class _EmployeeWalletPageState extends State<EmployeeWalletPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (SupabaseService.client != null) {
+      return SupabaseEmployeeWalletPage(employeeId: widget.employeeId);
+    }
     final db = context.watch<AppDatabase>();
     final employee = db.employeeById(widget.employeeId);
     final pal = context.pal;
