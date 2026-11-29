@@ -21,6 +21,7 @@ class EmployeeWalletProvider extends ChangeNotifier {
   List<EmployeeWalletSettlement> settlements = const [];
   List<EmployeeWalletPayment> payments = const [];
   EmployeePayProfile? payProfile;
+  List<EmployeeFinanceEntry> financeEntries = const [];
 
   Future<void> refresh() async {
     loading = true;
@@ -33,12 +34,14 @@ class EmployeeWalletProvider extends ChangeNotifier {
         repository.fetchSettlements(employeeId),
         repository.fetchPayments(employeeId),
         repository.fetchPayProfile(employeeId),
+        repository.fetchFinanceEntries(employeeId),
       ]);
       wallet = result[0] as EmployeeWallet;
       transactions = result[1] as List<EmployeeWalletTransaction>;
       settlements = result[2] as List<EmployeeWalletSettlement>;
       payments = result[3] as List<EmployeeWalletPayment>;
       payProfile = result[4] as EmployeePayProfile?;
+      financeEntries = result[5] as List<EmployeeFinanceEntry>;
     } catch (exception) {
       error = exception.toString();
       wallet = null;
@@ -46,6 +49,7 @@ class EmployeeWalletProvider extends ChangeNotifier {
       settlements = const [];
       payments = const [];
       payProfile = null;
+      financeEntries = const [];
     } finally {
       loading = false;
       notifyListeners();
