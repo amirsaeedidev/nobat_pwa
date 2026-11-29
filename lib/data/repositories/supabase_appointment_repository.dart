@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/models/page_result.dart';
-import '../../core/utils/jalali.dart';
 import '../models/appointment.dart';
 import '../models/enums.dart';
 import 'appointment_repository.dart';
@@ -193,13 +192,20 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<List<Appointment>> fetchForCustomer(String customerId) async {
-    final result = await _list(
-      customerId: customerId,
-      page: 1,
-      pageSize: 100,
-      ascending: false,
-    );
-    return result.items;
+    final result = <Appointment>[];
+    var page = 1;
+    PageResult<Appointment> current;
+    do {
+      current = await _list(
+        customerId: customerId,
+        page: page,
+        pageSize: 100,
+        ascending: false,
+      );
+      result.addAll(current.items);
+      page++;
+    } while (current.hasNext);
+    return result;
   }
 
   @override
