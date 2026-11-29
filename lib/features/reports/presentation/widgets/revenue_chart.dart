@@ -77,16 +77,21 @@ class StatusDonut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.pal;
-    return AppChart(
-      type: AppChartType.donut,
+    return SizedBox(
+      width: size,
       height: size,
-      centerLabel: centerLabel,
-      points: [
-        for (final entry in counts.entries)
-          AppChartPoint(label: entry.key, value: entry.value, color: _statusColor(entry.key, palette)),
-      ],
-      showLegend: true,
-      onPointTap: (label, series, value) => onSegmentTap?.call(label),
+      child: AppChart(
+        type: AppChartType.donut,
+        height: size,
+        centerLabel: centerLabel,
+        points: [
+          for (final entry in counts.entries)
+            AppChartPoint(label: entry.key, value: entry.value, color: _statusColor(entry.key, palette)),
+        ],
+        // The parent dashboard already renders a status legend beside the donut.
+        showLegend: false,
+        onPointTap: (label, series, value) => onSegmentTap?.call(label),
+      ),
     );
   }
 }
