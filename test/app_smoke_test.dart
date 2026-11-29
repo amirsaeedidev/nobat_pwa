@@ -72,6 +72,8 @@ void main() {
       final exception = tester.takeException();
       if (exception != null) {
         debugPrint('Responsive failure at viewport $width');
+        debugPrint('--- Render tree at dashboard responsive failure ---');
+        debugDumpRenderTree();
         final details = exception is FlutterError ? exception.toStringDeep() : exception.toString();
         fail('Viewport width: $width\\n$details');
       }
