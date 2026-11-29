@@ -13,6 +13,8 @@ import 'data/repositories/activity_repository.dart';
 import 'data/repositories/appointment_repository.dart';
 import 'data/repositories/customer_repository.dart';
 import 'data/repositories/supabase_customer_repository.dart';
+import 'data/repositories/supabase_appointment_repository.dart';
+import 'data/repositories/supabase_service_catalog_repository.dart';
 import 'data/repositories/dashboard_repository.dart';
 import 'data/repositories/employee_repository.dart';
 import 'data/repositories/supabase_employee_repository.dart';
@@ -88,20 +90,26 @@ Future<void> main() async {
   // for browser storage, network access, or any remote service.
   final database = AppDatabase();
 
-  final appointmentRepository = MockAppointmentRepository(database);
+  final supabaseClient = SupabaseService.client;
+  final SupabaseEmployeeTenantScope? tenantScope = supabaseClient == null
+      ? null
+      : SupabaseEmployeeTenantScope(supabaseClient);
+
+  final AppointmentRepository appointmentRepository = tenantScope == null
+      ? MockAppointmentRepository(database)
+      : SupabaseAppointmentRepository(supabaseClient!, tenantScope);
   final CustomerRepository customerRepository = SupabaseService.client == null
       ? UnavailableCustomerRepository()
       : SupabaseCustomerRepository(
           SupabaseService.client!,
           SupabaseCustomerTenantScope(SupabaseService.client!),
         );
-  final serviceRepository = MockServiceRepository(database);
-  final EmployeeRepository employeeRepository = SupabaseService.client == null
+  final ServiceRepository serviceRepository = tenantScope == null
+      ? MockServiceRepository(database)
+      : SupabaseServiceCatalogRepository(supabaseClient!, tenantScope);
+  final EmployeeRepository employeeRepository = tenantScope == null
       ? UnavailableEmployeeRepository()
-      : SupabaseEmployeeRepository(
-          SupabaseService.client!,
-          SupabaseEmployeeTenantScope(SupabaseService.client!),
-        );
+      : SupabaseEmployeeRepository(supabaseClient!, tenantScope);
   final smsRepository = MockSmsRepository(database);
   final settingsRepository = MockSettingsRepository(database);
   final BusinessSettingsRepository businessSettingsRepository = SupabaseService.client == null
