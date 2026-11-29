@@ -178,16 +178,23 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
   }) async {
     final start = DateTime(day.year, day.month, day.day);
     final end = start.add(const Duration(days: 1));
-    final result = await _list(
-      employeeId: employeeId,
-      serviceId: serviceId,
-      from: start,
-      to: end,
-      page: 1,
-      pageSize: 100,
-      ascending: true,
-    );
-    return result.items;
+    final appointments = <Appointment>[];
+    var page = 1;
+    PageResult<Appointment> current;
+    do {
+      current = await _list(
+        employeeId: employeeId,
+        serviceId: serviceId,
+        from: start,
+        to: end,
+        page: page,
+        pageSize: 100,
+        ascending: true,
+      );
+      appointments.addAll(current.items);
+      page++;
+    } while (current.hasNext);
+    return appointments;
   }
 
   @override
