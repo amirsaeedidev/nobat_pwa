@@ -369,11 +369,13 @@ class _AppointmentRow extends StatelessWidget {
                         dense: true,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        appointment.serviceName,
-                        style: TextStyle(fontSize: 10, color: pal.textMuted),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Flexible(
+                        child: Text(
+                          appointment.serviceName,
+                          style: TextStyle(fontSize: 10, color: pal.textMuted),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
