@@ -176,31 +176,24 @@ class SupabaseRepository {
         .eq('record_id', recordId);
   }
 
-  /// Creates a business for the signed-in user and grants that user owner access.
-  /// The two inserts are intentionally sequential; if membership creation fails,
-  /// the business remains owned by the creator and can be recovered safely.
+  /// Creates a business only through the trusted platform-admin RPC.
+  /// The RPC creates the business and its administrator membership atomically;
+  /// normal accounts cannot create an owner membership or leave orphaned rows.
   Future<String> createBusiness({required String name}) async {
-    final userId = _requireUserId();
+    _requireUserId();
     final normalizedName = name.trim();
     if (normalizedName.isEmpty || normalizedName.length > 160) {
       throw ArgumentError.value(name, 'name', 'Business name must contain 1 to 160 characters.');
     }
 
-    final business = await _client
-        .from('businesses')
-        .insert({'name': normalizedName, 'created_by': userId})
-        .select('id')
-        .single();
-    final businessId = business['id'] as String;
-
-    await _client.from('business_memberships').insert({
-      'business_id': businessId,
-      'user_id': userId,
-      'role': 'owner',
-      'permissions': <String, dynamic>{},
-      'is_active': true,
-    });
-
+    final result = await _client.rpc(
+      'create_business_for_platform_admin',
+      params: {'p_name': normalizedName},
+    );
+    final businessId = result?.toString();
+    if (businessId == null || businessId.isEmpty) {
+      throw StateError('ثبت مجموعه توسط مدیر کل نتیجه معتبری برنگرداند.');
+    }
     return businessId;
   }
 
