@@ -61,6 +61,17 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
         .map((service) => service['title_snapshot']?.toString() ?? '')
         .where((name) => name.isNotEmpty)
         .toList(growable: false);
+    final normalizedSnapshots = services.map((service) => <String, dynamic>{
+          ...service,
+          'title': service['title_snapshot'],
+          'category': service['category_snapshot'],
+          'description': service['description_snapshot'],
+          'price': service['price_toman'],
+          'list_price': service['list_price_toman_snapshot'],
+          'discount': service['discount_toman_snapshot'],
+          'commission_rate_bps': service['commission_rate_bps_snapshot'],
+          'fixed_commission_amount': service['fixed_commission_amount_toman_snapshot'],
+        }).toList(growable: false);
 
     return Appointment(
       id: row['id'].toString(),
@@ -83,7 +94,7 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
       cancelReason: row['cancel_reason']?.toString(),
       totalChanges: (row['reschedule_count'] as num? ?? 0).toInt(),
       createdBy: row['created_by']?.toString() ?? '',
-      serviceSnapshots: services,
+      serviceSnapshots: normalizedSnapshots,
     );
   }
 
