@@ -16,8 +16,13 @@ enum AppointmentStatus {
 
   String get key => name;
 
-  static AppointmentStatus fromKey(String key) =>
-      AppointmentStatus.values.firstWhere((s) => s.name == key, orElse: () => pending);
+  static AppointmentStatus fromKey(String key) {
+    if (key == 'no_show') return noShow;
+    return AppointmentStatus.values.firstWhere(
+      (status) => status.name == key,
+      orElse: () => pending,
+    );
+  }
 
   bool get isActive => this == pending || this == confirmed;
 
