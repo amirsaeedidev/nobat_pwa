@@ -32,7 +32,7 @@ class _EmployeeWalletPageState extends State<EmployeeWalletPage> {
     final businessId = employee['business_id'] as String;
     final membership = await client.from('business_memberships').select('role')
       .eq('business_id', businessId).eq('user_id', user.id).maybeSingle();
-    final isAdmin = membership?['role'] == 'owner';
+    final isAdmin = membership?['role'] == 'owner' || employee['auth_user_id'] != user.id;
     return _WalletContext(employee['full_name'] as String? ?? 'پرسنل', isAdmin,
       SupabaseEmployeeWalletRepository(client: client, businessId: businessId));
   }
@@ -124,8 +124,8 @@ class _WalletBody extends StatelessWidget {
           if (state.financeEntries.isEmpty) const Text('هنوز سند پورسانتی ثبت نشده است.'),
           for (final entry in state.financeEntries)
             ListTile(dense: true, contentPadding: EdgeInsets.zero,
-              title: Text('خدمت: ${entry.serviceId}'),
-              subtitle: Text('نوبت: ${entry.appointmentId} • مبنا: ${Fmt.money(entry.calculationBase)} • نرخ: ${entry.rateBps / 100}%'),
+              title: Text(entry.serviceTitle?.isNotEmpty == true ? entry.serviceTitle! : 'خدمت: ${entry.serviceId}'),
+              subtitle: Text('${entry.customerName?.isNotEmpty == true ? entry.customerName : 'مشتری'} • نوبت: ${entry.appointmentId} • مبنا: ${Fmt.money(entry.calculationBase)} • نرخ: ${entry.rateBps / 100}%'),
               trailing: Text(Fmt.money(entry.commissionAmount))),
         ]))),
         Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
