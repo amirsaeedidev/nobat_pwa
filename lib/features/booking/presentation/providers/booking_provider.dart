@@ -356,17 +356,15 @@ class BookingProvider extends DbBoundProvider {
       } else {
         final matches = await _customers.fetchAll(query: _phone);
         customer = matches.where((item) => item.phone == _phone).firstOrNull;
-        if (customer == null) {
-          customer = await _customers.createAndReturn(
-            Customer(
-              id: 'pending',
-              fullName: _name.trim(),
-              phone: _phone.trim(),
-              createdAt: DateTime.now(),
-              tags: const ['رزرو آنلاین'],
-            ),
-          );
-        }
+        customer ??= await _customers.createAndReturn(
+          Customer(
+            id: 'pending',
+            fullName: _name.trim(),
+            phone: _phone.trim(),
+            createdAt: DateTime.now(),
+            tags: const ['رزرو آنلاین'],
+          ),
+        );
       }
 
       final reference = 'DT-${DateTime.now().microsecondsSinceEpoch}';
