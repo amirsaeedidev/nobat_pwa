@@ -1,0 +1,19 @@
+name = "datetime-booking-web"
+main = "worker.mjs"
+compatibility_date = "2026-11-30"
+
+# Configure a wildcard DNS record and Worker route for your own domain.
+# Example route: "*.datetime.example/*"
+# workers_dev is useful for staging; disable it after production routing is ready.
+workers_dev = true
+
+[assets]
+directory = "../site"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/__datetime/*"]
+
+[[kv_namespaces]]
+binding = "TENANTS"
+# Replace with the namespace ID created in your Cloudflare account.
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
