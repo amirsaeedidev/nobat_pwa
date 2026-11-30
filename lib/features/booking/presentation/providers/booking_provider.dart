@@ -20,8 +20,9 @@ class BookingSlot {
   final bool isAvailable;
   final String? reason;
   final num? price;
+  final String? displayTime;
 
-  String get label =>
+  String get label => displayTime ??
       '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
 }
 
@@ -285,6 +286,7 @@ class BookingProvider extends DbBoundProvider {
                   isAvailable: item.isAvailable,
                   reason: item.reason,
                   price: availability.price,
+                  displayTime: item.localTime,
                 ))
             .toList(growable: false);
       } catch (_) {
