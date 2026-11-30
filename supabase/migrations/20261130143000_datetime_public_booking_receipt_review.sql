@@ -24,10 +24,10 @@ begin
     'public.list_appointments(uuid,text,text,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,integer,integer,boolean)'::regprocedure
   );
   v_old := $old$'created_by',a.created_by,
-       'created_at',a.created_at,$old$;
+      'created_at',a.created_at,$old$;
   v_new := $new$'created_by',a.created_by,
       'source',a.source,
-       'created_at',a.created_at,$new$;
+      'created_at',a.created_at,$new$;
   v_updated := replace(v_definition, v_old, v_new);
   if v_updated = v_definition then
     raise exception 'Could not expose appointment source in list_appointments';
@@ -53,7 +53,11 @@ create policy business_finance_documents_read
   for select to authenticated
   using (
     private.has_business_permission(business_id, 'finance.view')
-    or private.has_business_permission(business_id, 'appointments.view_all')
+    or (
+      private.has_business_permission(business_id, 'appointments.view_all')
+      and document_type = 'payment_proof'
+      and appointment_id is not null
+    )
   );
 
 drop policy if exists business_finance_documents_storage_read on storage.objects;
@@ -66,7 +70,17 @@ create policy business_finance_documents_storage_read
     and (
       private.has_business_permission(((storage.foldername(name))[1])::uuid, 'finance.view')
       or private.has_business_permission(((storage.foldername(name))[1])::uuid, 'finance.manage')
-      or private.has_business_permission(((storage.foldername(name))[1])::uuid, 'appointments.view_all')
+      or (
+        private.has_business_permission(((storage.foldername(name))[1])::uuid, 'appointments.view_all')
+        and exists (
+          select 1
+          from public.business_finance_documents access_doc
+          where access_doc.business_id = ((storage.foldername(name))[1])::uuid
+            and access_doc.storage_path = name
+            and access_doc.document_type = 'payment_proof'
+            and access_doc.appointment_id is not null
+        )
+      )
     )
     and exists (
       select 1
