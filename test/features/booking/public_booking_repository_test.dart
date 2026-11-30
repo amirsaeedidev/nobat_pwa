@@ -84,6 +84,7 @@ void main() {
       expect(availability.slotIntervalMinutes, 30);
       expect(availability.slots, hasLength(2));
       expect(availability.slots.first.isAvailable, isTrue);
+      expect(availability.slots.first.localTime, '12:00');
       expect(availability.slots.last.reason, 'booked');
     });
 
