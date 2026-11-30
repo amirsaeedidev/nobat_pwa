@@ -148,10 +148,12 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function clientIp(request: Request): string {
+export function clientIp(request: Request): string {
   const direct = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip");
   if (direct && direct.length <= 64) return direct.trim();
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // The trusted edge proxy appends the socket peer to X-Forwarded-For.
+  // Use the last hop, never the caller-controlled first value.
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return forwarded && forwarded.length <= 64 ? forwarded : "unknown";
 }
 
