@@ -281,7 +281,7 @@ class BookingProvider extends DbBoundProvider {
         );
         if (generation != _slotGeneration) return;
         _slots = availability.slots
-            .map((item) => BookingSlot(
+            .map<BookingSlot>((item) => BookingSlot(
                   start: item.startsAt,
                   isAvailable: item.isAvailable,
                   reason: item.reason,
