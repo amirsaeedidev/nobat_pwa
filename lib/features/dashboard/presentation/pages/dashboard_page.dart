@@ -372,7 +372,7 @@ class _HeroStatsCard extends StatelessWidget {
                 ],
               );
 
-              if (constraints.maxWidth < 390) {
+              if (constraints.maxWidth < 430) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
