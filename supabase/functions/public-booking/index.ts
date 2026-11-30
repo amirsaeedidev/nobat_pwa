@@ -74,7 +74,8 @@ function asText(value: unknown): string {
 }
 
 function asNumber(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 function validDate(value: string): boolean {
@@ -127,18 +128,19 @@ function weekdayOf(date: string): number {
 
 function activePrice(service: JsonMap, localDate: string): number {
   const price = asNumber(service.price_toman, 0);
-  const discount = service.discount_price_toman;
+  const discount = asNumber(service.discount_price_toman, Number.NaN);
   const from = asText(service.discount_starts_on);
   const until = asText(service.discount_ends_on);
   const inRange = (from === "" || localDate >= from) && (until === "" || localDate <= until);
-  return typeof discount === "number" && discount >= 0 && discount < price && inRange
+  return Number.isFinite(discount) && discount >= 0 && discount < price && inRange
     ? discount
     : price;
 }
 
 function effectivePrice(service: JsonMap, employeeService: JsonMap, localDate: string): number {
   const custom = employeeService.custom_price_toman;
-  return typeof custom === "number" && custom >= 0 ? custom : activePrice(service, localDate);
+  const customPrice = asNumber(custom, Number.NaN);
+  return Number.isFinite(customPrice) && customPrice >= 0 ? customPrice : activePrice(service, localDate);
 }
 
 async function sha256(value: string): Promise<string> {
@@ -343,7 +345,7 @@ async function getSlots(
     await Promise.all([
       admin.from("business_holidays").select("id").eq("business_id", businessId).eq("holiday_date", date).limit(1),
       admin.from("employee_schedule_exceptions").select("is_available,starts_at,ends_at").eq("business_id", businessId).eq("employee_id", employeeId).eq("work_date", date),
-      admin.from("employee_working_hours").select("starts_at,ends_at,break_starts_at,break_ends_at").eq("business_id", businessId).eq("employee_id", employeeId).eq("weekday", weekday).eq("is_active", true).or(`valid_from.is.null,valid_from.lte.${date}`).or(`valid_until.is.null,valid_until.gte.${date}`),
+      admin.from("employee_working_hours").select("starts_at,ends_at,break_starts_at,break_ends_at,valid_from,valid_until").eq("business_id", businessId).eq("employee_id", employeeId).eq("weekday", weekday).eq("is_active", true),
       admin.from("employee_leaves").select("starts_at,ends_at").eq("business_id", businessId).eq("employee_id", employeeId).eq("status", "approved").lt("starts_at", dayEnd.toISOString()).gt("ends_at", dayStart.toISOString()),
       admin.from("appointments").select("id,starts_at,ends_at,status").eq("business_id", businessId).eq("employee_id", employeeId).in("status", ["pending", "confirmed"]).is("deleted_at", null).lt("starts_at", dayEnd.toISOString()).gt("ends_at", dayStart.toISOString()),
       admin.from("appointments").select("id").eq("business_id", businessId).in("status", ["pending", "confirmed"]).is("deleted_at", null).gte("starts_at", dayStart.toISOString()).lt("starts_at", dayEnd.toISOString()),
@@ -356,12 +358,20 @@ async function getSlots(
   if ((holidayResult.data ?? []).length > 0) return { date, time_zone: resolved.timeZone, slots: [] };
 
   const weeklyHolidays = asMap(settingsResult.data?.payload).holidays;
-  if (Array.isArray(weeklyHolidays) && weeklyHolidays.some((item) => Number(item) === weekday)) {
+  // The legacy settings payload stores weekdays as Saturday=0..Friday=6,
+  // while PostgreSQL extract(dow) uses Sunday=0..Saturday=6.
+  const legacyWeekday = (weekday + 1) % 7;
+  if (Array.isArray(weeklyHolidays) && weeklyHolidays.some((item) => Number(item) === legacyWeekday)) {
     return { date, time_zone: resolved.timeZone, slots: [] };
   }
 
   const exceptions = exceptionResult.data ?? [];
-  let shifts = (hoursResult.data ?? []).map((row) => ({
+  let shifts = (hoursResult.data ?? [])
+    .filter((row) =>
+      (!row.valid_from || asText(row.valid_from) <= date) &&
+      (!row.valid_until || asText(row.valid_until) >= date)
+    )
+    .map((row) => ({
     starts_at: asText(row.starts_at).slice(0, 5),
     ends_at: asText(row.ends_at).slice(0, 5),
     break_starts_at: row.break_starts_at ? asText(row.break_starts_at).slice(0, 5) : null,
