@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch } from "jsr:@std/assert@1.0.14";
-import { handlePublicBooking } from "./index.ts";
+import { clientIp, handlePublicBooking } from "./index.ts";
 
 Deno.test("OPTIONS is answered without a database connection", async () => {
   const response = await handlePublicBooking(new Request("https://example.test", { method: "OPTIONS" }), {});
@@ -42,4 +42,21 @@ Deno.test("error responses never include credentials", async () => {
   const body = await response.text();
   assertMatch(body, /public_booking_unavailable|public_booking_not_found|rate_limit_exceeded/);
   if (body.includes("public_booking_unavailable")) assertEquals(body.includes("sb_publishable_expected"), false);
+});
+
+Deno.test("rate limit uses the last trusted forwarded hop, not the caller-supplied first hop", () => {
+  const request = new Request("https://example.test", {
+    headers: { "x-forwarded-for": "203.0.113.99, 198.51.100.25" },
+  });
+  assertEquals(clientIp(request), "198.51.100.25");
+});
+
+Deno.test("Cloudflare connecting IP takes precedence over forwarded headers", () => {
+  const request = new Request("https://example.test", {
+    headers: {
+      "cf-connecting-ip": "192.0.2.44",
+      "x-forwarded-for": "203.0.113.99",
+    },
+  });
+  assertEquals(clientIp(request), "192.0.2.44");
 });
