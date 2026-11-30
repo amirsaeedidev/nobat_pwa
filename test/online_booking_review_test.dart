@@ -57,7 +57,7 @@ void main() {
   });
 
   test('confirming an online request removes it from pending review queue', () async {
-    final appointment = buildAppointment(id: 'public-confirm');
+    final appointment = buildAppointment(id: 'public-confirm', source: 'public_web');
     db.addAppointment(appointment);
 
     expect(await repository.fetchNewOnlineRequests(), hasLength(1));
