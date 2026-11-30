@@ -14,7 +14,7 @@ import '../../../../data/repositories/public_booking_repository.dart';
 
 /// خانه زمانی قابل انتخاب در صفحه رزرو عمومی.
 class BookingSlot {
-  const BookingSlot({required this.start, required this.isAvailable, this.reason, this.price});
+  const BookingSlot({required this.start, required this.isAvailable, this.reason, this.price, this.displayTime});
 
   final DateTime start;
   final bool isAvailable;
