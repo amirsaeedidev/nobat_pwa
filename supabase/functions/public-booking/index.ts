@@ -287,7 +287,7 @@ async function getCatalog(admin: SupabaseClient, businessId: string, resolved: N
         } : null;
       }).filter(Boolean),
     };
-  });
+  }).filter((service) => service.employees.length > 0);
 
   const publicEmployees = validEmployees.map((employee) => ({
     id: employee.id,
