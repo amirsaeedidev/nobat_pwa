@@ -210,52 +210,72 @@ class _BusinessSettingsPageState extends State<BusinessSettingsPage> {
                 children: [
                   const SectionHeader(title: 'اطلاعات تماس و نشانی'),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppTextField(
-                          controller: _phone,
-                          label: 'تلفن ثابت',
-                          icon: Icons.call_outlined,
-                          numericFa: true,
-                          validator: (v) => Validators.required(v, label: 'تلفن'),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AppTextField(
-                          controller: _mobile,
-                          label: 'موبایل',
-                          icon: Icons.phone_iphone_rounded,
-                          numericFa: true,
-                          validator: Validators.mobile,
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final fieldWidth = constraints.maxWidth < 430
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 10) / 2;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          SizedBox(
+                            width: fieldWidth,
+                            child: AppTextField(
+                              controller: _phone,
+                              label: 'تلفن ثابت',
+                              icon: Icons.call_outlined,
+                              numericFa: true,
+                              validator: (v) => Validators.required(v, label: 'تلفن'),
+                            ),
+                          ),
+                          SizedBox(
+                            width: fieldWidth,
+                            child: AppTextField(
+                              controller: _mobile,
+                              label: 'موبایل',
+                              icon: Icons.phone_iphone_rounded,
+                              numericFa: true,
+                              validator: Validators.mobile,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   AppTextField(controller: _email, label: 'ایمیل', icon: Icons.mail_outline_rounded),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppDropdown<String>(
-                          label: 'استان',
-                          items: _provinces.contains(_province) ? _provinces : [..._provinces, _province],
-                          value: _province,
-                          onChanged: (v) => setState(() => _province = v ?? _province),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: AppDropdown<String>(
-                          label: 'شهر',
-                          items: _cities.contains(_city) ? _cities : [..._cities, _city],
-                          value: _city,
-                          onChanged: (v) => setState(() => _city = v ?? _city),
-                        ),
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final fieldWidth = constraints.maxWidth < 430
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 10) / 2;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          SizedBox(
+                            width: fieldWidth,
+                            child: AppDropdown<String>(
+                              label: 'استان',
+                              items: _provinces.contains(_province) ? _provinces : [..._provinces, _province],
+                              value: _province,
+                              onChanged: (v) => setState(() => _province = v ?? _province),
+                            ),
+                          ),
+                          SizedBox(
+                            width: fieldWidth,
+                            child: AppDropdown<String>(
+                              label: 'شهر',
+                              items: _cities.contains(_city) ? _cities : [..._cities, _city],
+                              value: _city,
+                              onChanged: (v) => setState(() => _city = v ?? _city),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   AppTextField(controller: _address, label: 'نشانی', icon: Icons.location_on_outlined, maxLines: 2),
