@@ -103,7 +103,7 @@ Future<void> main() async {
           supabaseClient != null &&
           runtimeConfig?.businessId != null &&
           runtimeConfig?.publicSlug != null
-      ? SupabasePublicBookingRepository(supabaseClient, runtimeConfig)
+      ? SupabasePublicBookingRepository(supabaseClient, runtimeConfig!)
       : null;
   final SupabaseEmployeeTenantScope? tenantScope = supabaseClient == null
       ? null
