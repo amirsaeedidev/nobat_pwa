@@ -1,6 +1,7 @@
 import '../../core/models/page_result.dart';
 import '../mock/app_database.dart';
 import '../models/appointment.dart';
+import '../models/business_finance.dart';
 import '../models/enums.dart';
 import 'operations_repository.dart';
 
@@ -18,6 +19,10 @@ abstract class AppointmentRepository {
   Future<List<Appointment>> fetchForDay(DateTime day, {String? employeeId, String? serviceId});
 
   Future<List<Appointment>> fetchForCustomer(String customerId);
+
+  Future<List<Appointment>> fetchNewOnlineRequests();
+
+  Future<AppointmentReceipt?> fetchReceiptForAppointment(String appointmentId);
 
   Future<Appointment?> findById(String id);
 
@@ -95,6 +100,18 @@ class MockAppointmentRepository implements AppointmentRepository {
       ..sort((a, b) => b.startAt.compareTo(a.startAt));
     return list;
   }
+
+  @override
+  Future<List<Appointment>> fetchNewOnlineRequests() async {
+    await _db.delay(100);
+    return _visible(_db.appointments)
+        .where((item) => item.source == 'public_web' && item.status == AppointmentStatus.pending)
+        .toList()
+      ..sort((a, b) => (b.createdAt ?? b.startAt).compareTo(a.createdAt ?? a.startAt));
+  }
+
+  @override
+  Future<AppointmentReceipt?> fetchReceiptForAppointment(String appointmentId) async => null;
 
   @override
   Future<Appointment?> findById(String id) async {
