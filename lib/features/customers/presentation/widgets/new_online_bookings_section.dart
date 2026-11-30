@@ -64,7 +64,7 @@ class _NewOnlineBookingsSectionState extends State<NewOnlineBookingsSection> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('لغو درخواست نوبت'),
         content: Text(
-          'درخواست \${appointment.customerName} با کد \${appointment.reference} لغو شود؟',
+          'درخواست ${appointment.customerName} با کد ${appointment.reference} لغو شود؟',
           textAlign: TextAlign.right,
         ),
         actions: [
@@ -117,7 +117,7 @@ class _NewOnlineBookingsSectionState extends State<NewOnlineBookingsSection> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('نام فایل: \${receipt.fileName}'),
+                      Text('نام فایل: ${receipt.fileName}'),
                       const SizedBox(height: 8),
                       const Text('لینک خصوصی و موقت رسید:'),
                       const SizedBox(height: 8),
@@ -184,17 +184,17 @@ class _NewOnlineBookingsSectionState extends State<NewOnlineBookingsSection> {
           ),
           const SizedBox(height: 7),
           Text(
-            '\${appointment.customerPhone}  •  \${appointment.serviceName}',
+            '${appointment.customerPhone}  •  ${appointment.serviceName}',
             style: TextStyle(color: pal.textSecondary, fontSize: 11),
           ),
           const SizedBox(height: 4),
           Text(
-            'پرسنل: \${appointment.employeeName}  •  \${Fmt.jalaliDate(appointment.startAt)}، \${Fmt.time(appointment.startAt.hour, appointment.startAt.minute)}',
+            'پرسنل: ${appointment.employeeName}  •  ${Fmt.jalaliDate(appointment.startAt)}، ${Fmt.time(appointment.startAt.hour, appointment.startAt.minute)}',
             style: TextStyle(color: pal.textSecondary, fontSize: 10.5),
           ),
           const SizedBox(height: 4),
           Text(
-            'مبلغ: \${Fmt.money(appointment.price)}  •  کد پیگیری: \${FaNum.convert(appointment.reference)}',
+            'مبلغ: ${Fmt.money(appointment.price)}  •  کد پیگیری: ${FaNum.convert(appointment.reference)}',
             style: TextStyle(color: pal.textSecondary, fontSize: 10.5),
           ),
           if (appointment.note.trim().isNotEmpty) ...[
@@ -271,7 +271,7 @@ class _NewOnlineBookingsSectionState extends State<NewOnlineBookingsSection> {
               }
               if (snapshot.hasError) {
                 return Text(
-                  'دریافت درخواست‌های آنلاین ممکن نشد: \${snapshot.error}',
+                  'دریافت درخواست‌های آنلاین ممکن نشد: ${snapshot.error}',
                   style: TextStyle(color: pal.danger, fontSize: 11, height: 1.6),
                 );
               }
