@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'core/config/runtime_tenant_config_loader.dart';
 import 'core/services/supabase_service.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/supabase_repository.dart';
@@ -72,7 +73,12 @@ Future<void> main() async {
   // Supabase is opt-in and initialized locally only. No network request is
   // required for startup; if configuration or local session restoration fails,
   // the app continues in its Datamonck offline mode.
-  await SupabaseService.initialize();
+  final runtimeTenantConfig = kIsWeb ? await loadRuntimeTenantConfig() : null;
+  await SupabaseService.initialize(
+    runtimeConfig: runtimeTenantConfig,
+    // Shared web artifacts must never fall back to one tenant's build-time DB.
+    allowCompileTime: !kIsWeb,
+  );
 
   if (!kIsWeb) {
     try {
