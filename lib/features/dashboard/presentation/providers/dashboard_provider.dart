@@ -58,7 +58,7 @@ class DashboardProvider extends DbBoundProvider {
       final statsFuture = _repository.fetchStats(period: _period);
       final upcomingFuture = _repository.fetchUpcoming(limit: 4);
       final dayAppointmentsFuture = _appointmentRepository != null
-          ? _appointmentRepository!.fetchForDay(_selectedDay)
+          ? _appointmentRepository.fetchForDay(_selectedDay)
           : upcomingFuture.then(
               (items) => items.where((item) => _sameDay(item.startAt, _selectedDay)).toList(),
             );
