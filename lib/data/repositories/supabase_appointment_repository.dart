@@ -230,13 +230,10 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<List<Appointment>> fetchNewOnlineRequests() async {
-    final page = await _list(
-      status: AppointmentStatus.pending,
-      page: 1,
-      pageSize: 100,
-      ascending: false,
+    final pending = await fetchAll(
+      filter: const AppointmentFilter(status: AppointmentStatus.pending),
     );
-    return page.items.where((item) => item.source == 'public_web').toList(growable: false);
+    return pending.where((item) => item.source == 'public_web').toList(growable: false);
   }
 
   @override
