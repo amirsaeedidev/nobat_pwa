@@ -99,6 +99,7 @@ class PublicBookingAvailability {
         if (date == null) throw const FormatException('زمان نوبت معتبر نیست.');
         return PublicBookingSlot(
           startsAt: date.toLocal(),
+          localTime: row['local_time'] as String?,
           isAvailable: row['is_available'] == true,
           reason: row['reason'] as String?,
         );
@@ -111,8 +112,9 @@ class PublicBookingAvailability {
 }
 
 class PublicBookingSlot {
-  const PublicBookingSlot({required this.startsAt, required this.isAvailable, this.reason});
+  const PublicBookingSlot({required this.startsAt, required this.isAvailable, this.localTime, this.reason});
   final DateTime startsAt;
+  final String? localTime;
   final bool isAvailable;
   final String? reason;
 }
