@@ -10,7 +10,7 @@ import '../../../../data/repositories/appointment_repository.dart';
 import '../../../../data/repositories/customer_repository.dart';
 import '../../../../data/repositories/employee_repository.dart';
 import '../../../../data/repositories/service_repository.dart';
-import '../../data/repositories/public_booking_repository.dart';
+import '../../../../data/repositories/public_booking_repository.dart';
 
 /// خانه زمانی قابل انتخاب در صفحه رزرو عمومی.
 class BookingSlot {
