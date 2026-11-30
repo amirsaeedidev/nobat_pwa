@@ -10,16 +10,19 @@ import '../../../../data/repositories/appointment_repository.dart';
 import '../../../../data/repositories/customer_repository.dart';
 import '../../../../data/repositories/employee_repository.dart';
 import '../../../../data/repositories/service_repository.dart';
+import '../../../../data/repositories/public_booking_repository.dart';
 
 /// خانه زمانی قابل انتخاب در صفحه رزرو عمومی.
 class BookingSlot {
-  const BookingSlot({required this.start, required this.isAvailable, this.reason});
+  const BookingSlot({required this.start, required this.isAvailable, this.reason, this.price, this.displayTime});
 
   final DateTime start;
   final bool isAvailable;
   final String? reason;
+  final num? price;
+  final String? displayTime;
 
-  String get label =>
+  String get label => displayTime ??
       '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
 }
 
@@ -30,8 +33,10 @@ class BookingProvider extends DbBoundProvider {
     this._services,
     this._employees,
     this._customers,
-    AppDatabase db,
-  ) : super(db) {
+    AppDatabase db, {
+    PublicBookingRepository? publicBookingRepository,
+  })  : _publicBooking = publicBookingRepository,
+        super(db) {
     _date = JalaliDate.today();
     loadServices();
   }
@@ -40,6 +45,11 @@ class BookingProvider extends DbBoundProvider {
   final ServiceRepository _services;
   final EmployeeRepository _employees;
   final CustomerRepository _customers;
+  final PublicBookingRepository? _publicBooking;
+
+  String? _publicBusinessName;
+  String? get publicBusinessName => _publicBusinessName;
+  bool get usesPublicBookingApi => _publicBooking != null;
 
   int _step = 0;
   Service? _service;
@@ -55,6 +65,7 @@ class BookingProvider extends DbBoundProvider {
 
   List<Service> _availableServices = const [];
   List<Employee> _availableEmployees = const [];
+  List<Employee> _publicCatalogEmployees = const [];
   List<BookingSlot> _slots = const [];
   bool _loading = true;
   int _catalogGeneration = 0;
@@ -65,6 +76,7 @@ class BookingProvider extends DbBoundProvider {
   Employee? get employee => _employee;
   JalaliDate get date => _date;
   BookingSlot? get slot => _slot;
+  num? get selectedPrice => _slot?.price ?? (_service == null ? null : _service!.priceAt(_date.toDateTime()));
   String get name => _name;
   String get phone => _phone;
   String get note => _note;
@@ -94,7 +106,7 @@ class BookingProvider extends DbBoundProvider {
 
   @override
   void onDatabaseChanged() {
-    if (_services is MockServiceRepository) _refreshAfterDatabaseChange();
+    if (_publicBooking == null && _services is MockServiceRepository) _refreshAfterDatabaseChange();
   }
 
   Future<void> _refreshAfterDatabaseChange() async {
@@ -140,14 +152,24 @@ class BookingProvider extends DbBoundProvider {
     _loading = true;
     notifyListeners();
     try {
-      final services = await _services.fetchServices(onlyActive: true);
-      if (generation != _catalogGeneration) return;
-      _availableServices = services;
+      if (_publicBooking != null) {
+        final catalog = await _publicBooking.fetchCatalog();
+        if (generation != _catalogGeneration) return;
+        _publicBusinessName = catalog.businessName;
+        _availableServices = catalog.services;
+        _publicCatalogEmployees = catalog.employees;
+        _availableEmployees = _publicCatalogEmployees;
+      } else {
+        final services = await _services.fetchServices(onlyActive: true);
+        if (generation != _catalogGeneration) return;
+        _availableServices = services;
+      }
     } catch (_) {
       if (generation != _catalogGeneration) return;
-      _availableServices = _services is MockServiceRepository
+      _availableServices = _publicBooking == null && _services is MockServiceRepository
           ? db.services.where((service) => service.isActive).toList()
           : const [];
+      if (_publicBooking != null) _error = 'دریافت اطلاعات عمومی سالن ممکن نشد. اتصال یا تنظیمات رزرو را بررسی کنید.';
     } finally {
       if (generation == _catalogGeneration) {
         _loading = false;
@@ -180,8 +202,14 @@ class BookingProvider extends DbBoundProvider {
     _employee = null;
     _slot = null;
     try {
-      _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
-      _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
+      if (_publicBooking != null) {
+        _availableEmployees = _publicCatalogEmployees
+            .where((employee) => employee.isAvailableForBooking && employee.serviceIds.contains(service.id))
+            .toList(growable: false);
+      } else {
+        _availableEmployees = await _employees.fetchEmployees(serviceId: service.id);
+        _availableEmployees = _availableEmployees.where((e) => e.isActive).toList();
+      }
       _step = 1;
       _error = null;
     } catch (_) {
@@ -214,12 +242,15 @@ class BookingProvider extends DbBoundProvider {
 
   /// تاریخ‌های قابل انتخاب تا سقف مجاز رزرو.
   List<JalaliDate> get selectableDates {
-    final maxDays = _services is MockServiceRepository ? db.settings.bookingRules.maxAdvanceDays.clamp(7, 60) : 30;
+    final maxDays = _publicBooking != null
+        ? (_service?.advanceDays ?? 30).clamp(1, 90)
+        : (_services is MockServiceRepository ? db.settings.bookingRules.maxAdvanceDays.clamp(7, 60) : 30);
     final today = JalaliDate.today();
     return [for (var i = 0; i < maxDays; i++) today.addDays(i)];
   }
 
   bool isDateEnabled(JalaliDate date) {
+    if (_publicBooking != null) return true;
     if (_employee != null) {
       if (_employees is MockEmployeeRepository) {
         return db.employeeShiftsForDate(_employee!.id, date.toDateTime()).isNotEmpty;
@@ -238,7 +269,39 @@ class BookingProvider extends DbBoundProvider {
       return;
     }
     _loading = true;
+    _error = null;
     notifyListeners();
+
+    if (_publicBooking != null) {
+      try {
+        final availability = await _publicBooking.fetchAvailability(
+          serviceId: service.id,
+          employeeId: employee.id,
+          date: _date.toDateTime(),
+        );
+        if (generation != _slotGeneration) return;
+        _slots = availability.slots
+            .map<BookingSlot>((item) => BookingSlot(
+                  start: item.startsAt,
+                  isAvailable: item.isAvailable,
+                  reason: item.reason,
+                  price: availability.price,
+                  displayTime: item.localTime,
+                ))
+            .toList(growable: false);
+      } catch (_) {
+        if (generation != _slotGeneration) return;
+        _slots = const [];
+        _error = 'دریافت ظرفیت نوبت‌ها ممکن نشد. دوباره تلاش کنید.';
+      } finally {
+        if (generation == _slotGeneration) {
+          _loading = false;
+          notifyListeners();
+        }
+      }
+      return;
+    }
+
     List<Appointment> existing;
     try {
       existing = await _appointments.fetchForDay(_date.toDateTime(), employeeId: employee.id);
@@ -313,6 +376,11 @@ class BookingProvider extends DbBoundProvider {
     final service = _service;
     final employee = _employee;
     final slot = _slot;
+    if (_publicBooking != null) {
+      _error = 'ثبت نهایی رزرو عمومی در مرحله بعد به API امن متصل می‌شود. در این نسخه فقط اطلاعات و ظرفیت واقعی نمایش داده می‌شود.';
+      notifyListeners();
+      return false;
+    }
     if (service == null || employee == null || slot == null) {
       _error = 'لطفاً همه مراحل را تکمیل کنید';
       notifyListeners();
@@ -399,6 +467,7 @@ class BookingProvider extends DbBoundProvider {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
         createdBy: 'صفحه رزرو آنلاین',
+        source: 'public_web',
       );
       await _appointments.create(appointment);
       _created = appointment;

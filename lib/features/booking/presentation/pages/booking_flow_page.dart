@@ -14,7 +14,6 @@ import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/badges.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../data/models/service.dart';
-import '../../../services/presentation/providers/services_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../../../sms/presentation/providers/sms_provider.dart';
 import '../providers/booking_provider.dart';
@@ -97,7 +96,7 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              business?.name ?? 'رزرو آنلاین',
+                              booking.publicBusinessName?.isNotEmpty == true ? booking.publicBusinessName! : (business?.name ?? 'رزرو آنلاین'),
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.textPrimary),
                             ),
                             Text(
@@ -121,7 +120,7 @@ class _BookingFlowPageState extends State<BookingFlowPage> {
                   AnimatedSwitcher(
                     duration: AppDurations.normal,
                     child: switch (booking.step) {
-                      0 => _ServiceStep(key: const ValueKey(0), booking: booking, services: context.watch<ServicesProvider>().activeServices),
+                      0 => _ServiceStep(key: const ValueKey(0), booking: booking, services: booking.availableServices),
                       1 => _EmployeeStep(key: const ValueKey(1), booking: booking),
                       2 => _DateTimeStep(key: const ValueKey(2), booking: booking),
                       _ => _InfoStep(key: const ValueKey(3), booking: booking, formKey: _formKey, name: _name, phone: _phone, note: _note, onSubmit: _submit),
@@ -255,7 +254,9 @@ class _ServiceStep extends StatelessWidget {
         children: [
           const SectionHeader(title: 'انتخاب خدمت', subtitle: 'خدمت مورد نظر خود را انتخاب کنید'),
           const SizedBox(height: 12),
-          if (services.isEmpty)
+          if (booking.loading)
+            const LoadingState(compact: true)
+          else if (services.isEmpty)
             const EmptyState(compact: true, title: 'خدمتی برای رزرو فعال نیست')
           else
             for (final service in services)
@@ -458,6 +459,15 @@ class _DateTimeStep extends StatelessWidget {
                 subtitle: booking.date.long,
               ),
               const SizedBox(height: 12),
+              if (booking.selectedPrice != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'هزینه خدمت: ${Fmt.money(booking.selectedPrice!)}',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: pal.success),
+                    textAlign: TextAlign.start,
+                  ),
+                ),
               if (booking.loading)
                 const LoadingState(compact: true)
               else if (booking.slots.isEmpty)

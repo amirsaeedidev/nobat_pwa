@@ -12,9 +12,11 @@ import '../../../../core/widgets/app_inputs.dart';
 import '../../../../core/widgets/app_page.dart';
 import '../../../../core/widgets/feedback.dart';
 import '../../../../core/widgets/pagination_bar.dart';
+import '../../../../data/mock/app_database.dart';
 import '../../../../data/models/customer.dart';
 import '../../../sms/presentation/providers/sms_provider.dart';
 import '../providers/customers_provider.dart';
+import '../widgets/new_online_bookings_section.dart';
 
 /// فهرست مشتریان — بازسازی صفحه «مشتریان» تصویر مرجع.
 class CustomersPage extends StatefulWidget {
@@ -36,6 +38,7 @@ class _CustomersPageState extends State<CustomersPage> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<CustomersProvider>();
+    final canReviewOnlineBookings = context.watch<AppDatabase>().hasPermission('appointments.view_all');
     final sms = context.watch<SmsProvider>();
     final pal = context.pal;
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
@@ -83,6 +86,10 @@ class _CustomersPageState extends State<CustomersPage> {
           : Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (canReviewOnlineBookings) ...[
+            const NewOnlineBookingsSection(),
+            const SizedBox(height: 14),
+          ],
           SearchField(
             controller: _searchController,
             hint: 'جست‌وجو نام یا شماره...',

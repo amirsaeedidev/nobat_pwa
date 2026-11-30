@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/models/page_result.dart';
 import '../models/appointment.dart';
+import '../models/business_finance.dart';
 import '../models/enums.dart';
 import 'appointment_repository.dart';
 import 'supabase_employee_repository.dart';
@@ -94,6 +95,7 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
       cancelReason: row['cancel_reason']?.toString(),
       totalChanges: (row['reschedule_count'] as num? ?? 0).toInt(),
       createdBy: row['created_by']?.toString() ?? '',
+      source: row['source']?.toString() ?? 'admin',
       serviceSnapshots: normalizedSnapshots,
     );
   }
@@ -224,6 +226,41 @@ class SupabaseAppointmentRepository implements AppointmentRepository {
       page++;
     } while (current.hasNext);
     return result;
+  }
+
+  @override
+  Future<List<Appointment>> fetchNewOnlineRequests() async {
+    final pending = await fetchAll(
+      filter: const AppointmentFilter(status: AppointmentStatus.pending),
+    );
+    return pending.where((item) => item.source == 'public_web').toList(growable: false);
+  }
+
+  @override
+  Future<AppointmentReceipt?> fetchReceiptForAppointment(String appointmentId) async {
+    final businessId = await _businessId;
+    final row = await client
+        .from('business_finance_documents')
+        .select('storage_path,file_name,mime_type,file_size_bytes')
+        .eq('business_id', businessId)
+        .eq('appointment_id', _uuid(appointmentId, 'appointmentId'))
+        .eq('document_type', 'payment_proof')
+        .eq('status', 'active')
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    if (row == null) return null;
+    final path = row['storage_path']?.toString() ?? '';
+    if (path.isEmpty) return null;
+    final signedUrl = await client.storage
+        .from('business-finance-documents')
+        .createSignedUrl(path, 300);
+    return AppointmentReceipt(
+      signedUrl: signedUrl,
+      fileName: row['file_name']?.toString() ?? 'receipt',
+      mimeType: row['mime_type']?.toString() ?? 'application/octet-stream',
+      fileSizeBytes: (row['file_size_bytes'] as num? ?? 0).toInt(),
+    );
   }
 
   @override

@@ -205,84 +205,104 @@ class _DesktopDashboard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: Column(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final primaryColumn = Column(
+              children: [
+                _HeroStatsCard(stats: stats, period: period, onPeriodChanged: onPeriodChanged),
+                const SizedBox(height: 12),
+                GradientCta(
+                  title: 'ثبت نوبت جدید',
+                  subtitle: 'رزرو سریع در چند ثانیه',
+                  height: 68,
+                  compact: true,
+                  onPressed: () => context.push('/appointments/new'),
+                ),
+                const SizedBox(height: 12),
+                const QuickActionsRow(),
+              ],
+            );
+            final secondaryColumn = Column(
+              children: [
+                DayStatusCards(appointments: dayAppointments),
+                const SizedBox(height: 12),
+                StatusBreakdownCard(counts: stats.statusBreakdown),
+              ],
+            );
+            if (constraints.maxWidth < 1100) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _HeroStatsCard(stats: stats, period: period, onPeriodChanged: onPeriodChanged),
+                  primaryColumn,
                   const SizedBox(height: 12),
-                  GradientCta(
-                    title: 'ثبت نوبت جدید',
-                    subtitle: 'رزرو سریع در چند ثانیه',
-                    height: 68,
-                    compact: true,
-                    onPressed: () => context.push('/appointments/new'),
-                  ),
-                  const SizedBox(height: 12),
-                  const QuickActionsRow(),
+                  secondaryColumn,
                 ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: Column(
-                children: [
-                  DayStatusCards(appointments: dayAppointments),
-                  const SizedBox(height: 12),
-                  StatusBreakdownCard(counts: stats.statusBreakdown),
-                ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 5, child: primaryColumn),
+                const SizedBox(width: 12),
+                Expanded(flex: 4, child: secondaryColumn),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 14),
         _DashboardDayPicker(selectedDay: selectedDay, onSelected: onDaySelected),
         const SizedBox(height: 14),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SectionHeader(
-                      title: 'نوبت‌های روز انتخاب‌شده',
-                      actionLabel: 'مشاهده همه',
-                      onAction: () => context.go('/appointments'),
-                    ),
-                    const SizedBox(height: 12),
-                    if (dayAppointments.isEmpty)
-                      const EmptyState(compact: true, title: 'برای این روز نوبتی ثبت نشده است')
-                    else
-                      for (final appointment in dayAppointments) ...[
-                        AppointmentTile(
-                          appointment: appointment,
-                          onTap: () => context.push('/appointments/${appointment.id}'),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final appointmentsCard = AppCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RevenueCard(data: revenueSeries),
+                  SectionHeader(
+                    title: 'نوبت‌های روز انتخاب‌شده',
+                    actionLabel: 'مشاهده همه',
+                    onAction: () => context.go('/appointments'),
+                  ),
                   const SizedBox(height: 12),
-                  RecentActivityCard(logs: logs.cast(), maxItems: 5),
+                  if (dayAppointments.isEmpty)
+                    const EmptyState(compact: true, title: 'برای این روز نوبتی ثبت نشده است')
+                  else
+                    for (final appointment in dayAppointments) ...[
+                      AppointmentTile(
+                        appointment: appointment,
+                        onTap: () => context.push('/appointments/${appointment.id}'),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                 ],
               ),
-            ),
-          ],
+            );
+            final activityColumn = Column(
+              children: [
+                RevenueCard(data: revenueSeries),
+                const SizedBox(height: 12),
+                RecentActivityCard(logs: logs.cast(), maxItems: 5),
+              ],
+            );
+            if (constraints.maxWidth < 1100) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  appointmentsCard,
+                  const SizedBox(height: 12),
+                  activityColumn,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 5, child: appointmentsCard),
+                const SizedBox(width: 12),
+                Expanded(flex: 4, child: activityColumn),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -372,7 +392,7 @@ class _HeroStatsCard extends StatelessWidget {
                 ],
               );
 
-              if (constraints.maxWidth < 390) {
+              if (constraints.maxWidth < 430) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

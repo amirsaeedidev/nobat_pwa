@@ -116,3 +116,19 @@ class BusinessExpense {
     status: BusinessExpenseStatus.values.firstWhere((v) => v.name == json['status'], orElse: () => BusinessExpenseStatus.posted),
   );
 }
+
+
+/// رسید پرداخت خصوصی مرتبط با یک نوبت؛ URL امضاشده کوتاه‌عمر است.
+class AppointmentReceipt {
+  const AppointmentReceipt({
+    required this.signedUrl,
+    required this.fileName,
+    required this.mimeType,
+    required this.fileSizeBytes,
+  });
+
+  final String signedUrl;
+  final String fileName;
+  final String mimeType;
+  final int fileSizeBytes;
+}

@@ -42,8 +42,8 @@ class AppTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final compactLogoHeader = MediaQuery.sizeOf(context).width < 400;
-    final narrowHeader = MediaQuery.sizeOf(context).width < 360;
+    final compactLogoHeader = MediaQuery.sizeOf(context).width < 520;
+    final narrowHeader = MediaQuery.sizeOf(context).width < 400;
     return LiquidGlassLayer(
       settings: LiquidGlassSettings.ios27Regular(
         brightness: Theme.of(context).brightness,
@@ -156,7 +156,7 @@ class AppTopBar extends StatelessWidget {
                       const Spacer(),
                     ...actions,
                     if (actions.isNotEmpty) const SizedBox(width: 8),
-                    if (onSearch != null) ...[
+                    if (onSearch != null && !narrowHeader) ...[
                       HugeIconCircleButton(icon: HugeIcons.strokeRoundedSearch01, size: 30, tooltip: 'جست‌وجوی سراسری', onTap: onSearch),
                     ],
                     if (onBell != null) ...[

@@ -52,10 +52,27 @@ class DashboardProvider extends DbBoundProvider {
     _failure = null;
     notifyListeners();
     try {
-      final stats = await _repository.fetchStats(period: _period);
-      final upcoming = await _repository.fetchUpcoming(limit: 4);
-      final dayAppointments = await _appointmentRepository?.fetchForDay(_selectedDay) ?? upcoming.where((item) => _sameDay(item.startAt, _selectedDay)).toList();
-      final revenueSeries = await _repository.fetchRevenueSeries(months: 6);
+      // Load independent dashboard sections concurrently. Besides reducing
+      // perceived latency, this ensures appointment changes become visible
+      // promptly after an undo/status transition.
+      final statsFuture = _repository.fetchStats(period: _period);
+      final upcomingFuture = _repository.fetchUpcoming(limit: 4);
+      final dayAppointmentsFuture = _appointmentRepository != null
+          ? _appointmentRepository.fetchForDay(_selectedDay)
+          : upcomingFuture.then(
+              (items) => items.where((item) => _sameDay(item.startAt, _selectedDay)).toList(),
+            );
+      final revenueFuture = _repository.fetchRevenueSeries(months: 6);
+      final results = await Future.wait<Object>([
+        statsFuture,
+        upcomingFuture,
+        dayAppointmentsFuture,
+        revenueFuture,
+      ]);
+      final stats = results[0] as DashboardStats;
+      final upcoming = results[1] as List<Appointment>;
+      final dayAppointments = results[2] as List<Appointment>;
+      final revenueSeries = results[3] as List<RevenuePoint>;
       if (generation != _loadGeneration) return;
       _stats = stats;
       _upcoming = upcoming;

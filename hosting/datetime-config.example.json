@@ -1,0 +1,6 @@
+{
+  "supabaseUrl": "https://PROJECT_REF.supabase.co",
+  "publishableKey": "sb_publishable_PUBLIC_KEY",
+  "businessId": "00000000-0000-4000-8000-000000000001",
+  "publicSlug": "salon-a"
+}

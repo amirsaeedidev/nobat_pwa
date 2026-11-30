@@ -1,0 +1,33 @@
+# DateTime Flutter Web — Apache/cPanel SPA fallback
+Options -MultiViews
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Never rewrite existing files or directories.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Flutter web deep links.
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Runtime tenant configuration must never be stored in shared caches.
+  <Files "datetime-config.json">
+    Header set Cache-Control "no-store, max-age=0"
+    Header set Pragma "no-cache"
+  </Files>
+
+  # Fingerprinted Flutter assets may be cached for a long time.
+  <FilesMatch "\.(js|css|wasm|png|jpg|jpeg|webp|svg|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <Files "index.html">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </Files>
+</IfModule>

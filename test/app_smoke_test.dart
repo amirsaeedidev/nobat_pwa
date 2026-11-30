@@ -36,6 +36,13 @@ void main() {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
+    final capturedFlutterErrors = <FlutterErrorDetails>[];
+    final previousFlutterErrorHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      capturedFlutterErrors.add(details);
+      previousFlutterErrorHandler?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = previousFlutterErrorHandler);
 
     await tester.pumpWidget(
       MultiProvider(
@@ -73,7 +80,10 @@ void main() {
       if (exception != null) {
         debugPrint('Responsive failure at viewport $width');
         final details = exception is FlutterError ? exception.toStringDeep() : exception.toString();
-        fail('Viewport width: $width\\n$details');
+        final renderDetails = capturedFlutterErrors
+            .map((item) => item.toString())
+            .join('\\n');
+        fail('Viewport width: $width\\n$details\\n$renderDetails');
       }
     }
   });

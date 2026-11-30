@@ -151,6 +151,7 @@ jobs:
           flutter test 2>&1 | tee flutter-test-output.txt
 
       - name: Build offline Flutter Web app
+        id: web_build
         if: always() && steps.analyze.outcome == 'success'
         run: flutter build web --release
 
@@ -167,6 +168,21 @@ jobs:
             exit 1
           fi
           echo "Offline web shell and Flutter service worker are present." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare uploadable site directory
+        if: always() && steps.web_build.outcome == 'success'
+        run: |
+          mkdir -p site
+          cp -a build/web/. site/
+
+      - name: Upload deployable web site
+        if: always() && steps.web_build.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: datetime-site
+          path: site/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Add test result to summary
         if: always()

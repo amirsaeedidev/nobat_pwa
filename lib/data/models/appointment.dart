@@ -24,6 +24,7 @@ class Appointment {
     this.cancelReason,
     this.totalChanges = 0,
     this.createdBy = 'پذیرش',
+    this.source = 'admin',
     this.serviceSnapshots = const [],
   });
 
@@ -47,6 +48,7 @@ class Appointment {
   final String? cancelReason;
   final int totalChanges;
   final String createdBy;
+  final String source;
   /// قیمت، زمان و قواعد پورسانت هر خدمت در لحظه ثبت نوبت.
   final List<Map<String, dynamic>> serviceSnapshots;
 
@@ -95,6 +97,7 @@ class Appointment {
     String? cancelReason,
     int? totalChanges,
     String? createdBy,
+    String? source,
     List<Map<String, dynamic>>? serviceSnapshots,
   }) {
     return Appointment(
@@ -118,6 +121,7 @@ class Appointment {
       cancelReason: cancelReason ?? this.cancelReason,
       totalChanges: totalChanges ?? this.totalChanges,
       createdBy: createdBy ?? this.createdBy,
+      source: source ?? this.source,
       serviceSnapshots: serviceSnapshots ?? this.serviceSnapshots,
     );
   }
@@ -143,6 +147,7 @@ class Appointment {
         'cancel_reason': cancelReason,
         'total_changes': totalChanges,
         'created_by': createdBy,
+        'source': source,
         'service_snapshots': serviceSnapshots,
       };
 
@@ -167,6 +172,7 @@ class Appointment {
         cancelReason: json['cancel_reason'] as String?,
         totalChanges: (json['total_changes'] as num?)?.toInt() ?? 0,
         createdBy: json['created_by'] as String? ?? 'پذیرش',
+        source: json['source'] as String? ?? 'admin',
         serviceSnapshots: (json['service_snapshots'] as List? ?? []).map((item) => Map<String, dynamic>.from(item as Map)).toList(),
       );
 }

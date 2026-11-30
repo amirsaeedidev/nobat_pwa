@@ -1,0 +1,33 @@
+name: Public booking Edge Function
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/public-booking/**"
+      - "supabase/migrations/*public_booking*"
+      - "supabase/config.toml"
+      - ".github/workflows/public-booking-edge-function.yml"
+  push:
+    branches:
+      - "feat/web-booking-dual-deployment-foundation"
+    paths:
+      - "supabase/functions/public-booking/**"
+      - "supabase/migrations/*public_booking*"
+      - "supabase/config.toml"
+      - ".github/workflows/public-booking-edge-function.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check
+        run: deno check supabase/functions/public-booking/index.ts
+      - name: Unit tests
+        run: deno test --allow-env supabase/functions/public-booking

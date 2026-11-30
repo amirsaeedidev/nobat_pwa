@@ -4,6 +4,7 @@ import '../../../../core/providers/db_bound_provider.dart';
 import '../../../../core/models/app_failure.dart';
 import '../../../../data/mock/app_database.dart';
 import '../../../../data/models/appointment.dart';
+import '../../../../data/models/business_finance.dart';
 import '../../../../data/models/enums.dart';
 import '../../../../data/repositories/appointment_repository.dart';
 
@@ -223,6 +224,11 @@ class AppointmentsProvider extends DbBoundProvider {
   }
 
   Future<List<Appointment>> forCustomer(String customerId) => _repository.fetchForCustomer(customerId);
+
+  Future<List<Appointment>> fetchNewOnlineRequests() => _repository.fetchNewOnlineRequests();
+
+  Future<AppointmentReceipt?> fetchReceiptForAppointment(String appointmentId) =>
+      _repository.fetchReceiptForAppointment(appointmentId);
 
   Future<List<Appointment>> forDay(DateTime day, {String? employeeId, String? serviceId}) =>
       _repository.fetchForDay(day, employeeId: employeeId, serviceId: serviceId);

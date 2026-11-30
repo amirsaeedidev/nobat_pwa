@@ -124,6 +124,14 @@ void main() {
       '/book/manage',
     ];
 
+    final capturedFlutterErrors = <FlutterErrorDetails>[];
+    final previousFlutterErrorHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      capturedFlutterErrors.add(details);
+      previousFlutterErrorHandler?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = previousFlutterErrorHandler);
+
     const widths = [320.0, 360.0, 375.0, 390.0, 414.0, 430.0, 768.0, 1024.0, 1280.0, 1366.0, 1920.0];
     for (final width in widths) {
       tester.view.physicalSize = Size(width, width == 320 ? 640 : 844);
@@ -142,8 +150,11 @@ void main() {
         final exception = tester.takeException();
         if (exception != null) {
           final details = exception is FlutterError ? exception.toStringDeep() : exception.toString();
+          final renderDetails = capturedFlutterErrors
+              .map((item) => item.toString())
+              .join('\\n');
           debugPrint('Responsive route failure at ${width.toInt()}px $path');
-          fail('Responsive route failure at ${width.toInt()}px $path: $details');
+          fail('Responsive route failure at ${width.toInt()}px $path: $details\\n$renderDetails');
         }
       }
     }
