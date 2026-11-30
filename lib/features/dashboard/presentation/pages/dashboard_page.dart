@@ -229,7 +229,7 @@ class _DesktopDashboard extends StatelessWidget {
                 StatusBreakdownCard(counts: stats.statusBreakdown),
               ],
             );
-            if (constraints.maxWidth < 760) {
+            if (constraints.maxWidth < 1100) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -284,7 +284,7 @@ class _DesktopDashboard extends StatelessWidget {
                 RecentActivityCard(logs: logs.cast(), maxItems: 5),
               ],
             );
-            if (constraints.maxWidth < 760) {
+            if (constraints.maxWidth < 1100) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
