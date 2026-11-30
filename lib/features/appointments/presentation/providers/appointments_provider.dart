@@ -4,6 +4,7 @@ import '../../../../core/providers/db_bound_provider.dart';
 import '../../../../core/models/app_failure.dart';
 import '../../../../data/mock/app_database.dart';
 import '../../../../data/models/appointment.dart';
+import '../../../../data/models/business_finance.dart';
 import '../../../../data/models/enums.dart';
 import '../../../../data/repositories/appointment_repository.dart';
 
