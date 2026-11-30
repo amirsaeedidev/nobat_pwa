@@ -399,6 +399,7 @@ class BookingProvider extends DbBoundProvider {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
         createdBy: 'صفحه رزرو آنلاین',
+        source: 'public_web',
       );
       await _appointments.create(appointment);
       _created = appointment;
