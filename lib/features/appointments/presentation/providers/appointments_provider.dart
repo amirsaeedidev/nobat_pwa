@@ -224,6 +224,11 @@ class AppointmentsProvider extends DbBoundProvider {
 
   Future<List<Appointment>> forCustomer(String customerId) => _repository.fetchForCustomer(customerId);
 
+  Future<List<Appointment>> fetchNewOnlineRequests() => _repository.fetchNewOnlineRequests();
+
+  Future<AppointmentReceipt?> fetchReceiptForAppointment(String appointmentId) =>
+      _repository.fetchReceiptForAppointment(appointmentId);
+
   Future<List<Appointment>> forDay(DateTime day, {String? employeeId, String? serviceId}) =>
       _repository.fetchForDay(day, employeeId: employeeId, serviceId: serviceId);
 
