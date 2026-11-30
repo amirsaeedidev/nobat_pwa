@@ -24,10 +24,10 @@ begin
     'public.list_appointments(uuid,text,text,uuid,uuid,uuid,timestamp with time zone,timestamp with time zone,integer,integer,boolean)'::regprocedure
   );
   v_old := $old$'created_by',a.created_by,
-      'created_at',a.created_at,$old$;
+       'created_at',a.created_at,$old$;
   v_new := $new$'created_by',a.created_by,
       'source',a.source,
-      'created_at',a.created_at,$new$;
+       'created_at',a.created_at,$new$;
   v_updated := replace(v_definition, v_old, v_new);
   if v_updated = v_definition then
     raise exception 'Could not expose appointment source in list_appointments';
