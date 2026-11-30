@@ -74,6 +74,7 @@ class BookingProvider extends DbBoundProvider {
   Employee? get employee => _employee;
   JalaliDate get date => _date;
   BookingSlot? get slot => _slot;
+  num? get selectedPrice => _slot?.price ?? (_service == null ? null : _service!.priceAt(_date.toDateTime()));
   String get name => _name;
   String get phone => _phone;
   String get note => _note;
