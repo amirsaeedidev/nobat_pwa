@@ -15,6 +15,7 @@ import '../../../../core/widgets/pagination_bar.dart';
 import '../../../../data/models/customer.dart';
 import '../../../sms/presentation/providers/sms_provider.dart';
 import '../providers/customers_provider.dart';
+import '../widgets/new_online_bookings_section.dart';
 
 /// فهرست مشتریان — بازسازی صفحه «مشتریان» تصویر مرجع.
 class CustomersPage extends StatefulWidget {
@@ -83,6 +84,8 @@ class _CustomersPageState extends State<CustomersPage> {
           : Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const NewOnlineBookingsSection(),
+          const SizedBox(height: 14),
           SearchField(
             controller: _searchController,
             hint: 'جست‌وجو نام یا شماره...',
