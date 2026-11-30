@@ -27,6 +27,7 @@ import 'data/repositories/sms_repository.dart';
 import 'features/activity_logs/presentation/providers/activity_provider.dart';
 import 'features/appointments/presentation/providers/appointments_provider.dart';
 import 'features/booking/presentation/providers/booking_provider.dart';
+import 'features/booking/data/repositories/public_booking_repository.dart';
 import 'features/calendar/presentation/providers/calendar_provider.dart';
 import 'features/customers/presentation/providers/customers_provider.dart';
 import 'features/dashboard/presentation/providers/dashboard_provider.dart';
@@ -97,6 +98,13 @@ Future<void> main() async {
   final database = AppDatabase();
 
   final supabaseClient = SupabaseService.client;
+  final runtimeConfig = SupabaseService.runtimeTenantConfig;
+  final PublicBookingRepository? publicBookingRepository = kIsWeb &&
+          supabaseClient != null &&
+          runtimeConfig?.businessId != null &&
+          runtimeConfig?.publicSlug != null
+      ? SupabasePublicBookingRepository(supabaseClient, runtimeConfig)
+      : null;
   final SupabaseEmployeeTenantScope? tenantScope = supabaseClient == null
       ? null
       : SupabaseEmployeeTenantScope(supabaseClient);
@@ -167,6 +175,7 @@ Future<void> main() async {
             employeeRepository,
             customerRepository,
             database,
+            publicBookingRepository: publicBookingRepository,
           ),
         ),
       ],
