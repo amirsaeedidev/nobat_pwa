@@ -64,6 +64,7 @@ class BookingProvider extends DbBoundProvider {
 
   List<Service> _availableServices = const [];
   List<Employee> _availableEmployees = const [];
+  List<Employee> _publicCatalogEmployees = const [];
   List<BookingSlot> _slots = const [];
   bool _loading = true;
   int _catalogGeneration = 0;
@@ -155,7 +156,8 @@ class BookingProvider extends DbBoundProvider {
         if (generation != _catalogGeneration) return;
         _publicBusinessName = catalog.businessName;
         _availableServices = catalog.services;
-        _availableEmployees = catalog.employees;
+        _publicCatalogEmployees = catalog.employees;
+        _availableEmployees = _publicCatalogEmployees;
       } else {
         final services = await _services.fetchServices(onlyActive: true);
         if (generation != _catalogGeneration) return;
@@ -200,7 +202,7 @@ class BookingProvider extends DbBoundProvider {
     _slot = null;
     try {
       if (_publicBooking != null) {
-        _availableEmployees = _availableEmployees
+        _availableEmployees = _publicCatalogEmployees
             .where((employee) => employee.isAvailableForBooking && employee.serviceIds.contains(service.id))
             .toList(growable: false);
       } else {
