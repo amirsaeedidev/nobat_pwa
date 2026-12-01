@@ -141,6 +141,8 @@ void main() {
         }
         final exception = tester.takeException();
         if (exception != null) {
+          debugPrint('--- Render tree at responsive route failure ---');
+          debugDumpRenderTree();
           final details = exception is FlutterError ? exception.toStringDeep() : exception.toString();
           debugPrint('Responsive route failure at ${width.toInt()}px $path');
           fail('Responsive route failure at ${width.toInt()}px $path: $details');

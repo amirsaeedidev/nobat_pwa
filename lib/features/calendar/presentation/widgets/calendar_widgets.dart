@@ -210,7 +210,9 @@ class CalendarDayCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                // This column sits as a non-flex child in a Row. Stretch would
+                // request infinite width from the unbounded horizontal slot.
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _MiniActionButton(
                     label: 'نوبت جدید',
@@ -367,11 +369,13 @@ class _AppointmentRow extends StatelessWidget {
                         dense: true,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        appointment.serviceName,
-                        style: TextStyle(fontSize: 10, color: pal.textMuted),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      Flexible(
+                        child: Text(
+                          appointment.serviceName,
+                          style: TextStyle(fontSize: 10, color: pal.textMuted),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
